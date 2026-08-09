@@ -1,0 +1,19 @@
+import React from 'react';
+import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import HomeScreen          from '../screens/HomeScreen';
+import ProductDetailScreen from '../screens/ProductDetailScreen';
+import PaymentScreen       from '../screens/PaymentScreen';
+
+const Stack = createNativeStackNavigator();
+
+const HomeStack = () => {
+  return (
+    <Stack.Navigator screenOptions={{ headerShown: false, animation: 'slide_from_right' }}>
+      <Stack.Screen name="HomeScreen"    component={HomeScreen} />
+      <Stack.Screen name="ProductDetail" component={ProductDetailScreen} />
+      <Stack.Screen name="Payment"       component={PaymentScreen} />
+    </Stack.Navigator>
+  );
+};
+
+export default HomeStack;
