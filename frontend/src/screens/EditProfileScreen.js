@@ -15,10 +15,12 @@ import {
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { COLORS, SIZES, FONTS, SHADOWS } from '../theme/theme';
 import { useTheme } from '../context/ThemeContext';
+import { useAuth } from '../context/AuthContext';
 
 export default function EditProfileScreen({ navigation, route }) {
   const { colors } = useTheme();
-  const initialUser = route.params?.user || {
+  const { user: authUser, updateUser } = useAuth();
+  const initialUser = route.params?.user || authUser || {
     name: 'John Doe',
     email: 'john@example.com',
     phone: '+91 98765 43210',
@@ -26,11 +28,11 @@ export default function EditProfileScreen({ navigation, route }) {
     address: 'Bengaluru, Karnataka, India',
   };
 
-  const [name, setName]       = useState(initialUser.name);
-  const [email, setEmail]     = useState(initialUser.email);
-  const [phone, setPhone]     = useState(initialUser.phone);
-  const [company, setCompany] = useState(initialUser.company);
-  const [address, setAddress] = useState(initialUser.address);
+  const [name, setName]       = useState(initialUser.name || '');
+  const [email, setEmail]     = useState(initialUser.email || '');
+  const [phone, setPhone]     = useState(initialUser.phone || '');
+  const [company, setCompany] = useState(initialUser.company || '');
+  const [address, setAddress] = useState(initialUser.address || '');
   const [loading, setLoading] = useState(false);
 
   const handleSave = async () => {
@@ -45,7 +47,7 @@ export default function EditProfileScreen({ navigation, route }) {
 
     setLoading(true);
     try {
-      await updateProfile({
+      await updateUser({
         name,
         email,
         phone,
@@ -54,7 +56,7 @@ export default function EditProfileScreen({ navigation, route }) {
       });
 
       setLoading(false);
-      Alert.alert('Profile Updated', 'Your profile details have been saved successfully.', [
+      Alert.alert('Profile Updated', 'Your profile details have been saved to local storage.', [
         { text: 'OK', onPress: () => navigation.goBack() },
       ]);
     } catch (err) {

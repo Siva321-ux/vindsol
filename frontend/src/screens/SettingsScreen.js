@@ -52,6 +52,21 @@ export default function SettingsScreen({ navigation }) {
       rows: () => toggleRow('Dark Mode', isDarkMode, toggleDarkMode),
     },
     {
+      title: 'Downloads & PDF Reports',
+      rows: () => (
+        <TouchableOpacity
+          style={[styles.row, { borderBottomColor: colors.borderLight }]}
+          onPress={() => navigation.navigate('DownloadsScreen')}
+        >
+          <View style={styles.linkLeft}>
+            <MaterialCommunityIcons name="folder-download-outline" size={20} color={colors.primary} />
+            <Text style={[styles.rowLabel, { color: colors.text }]}>Saved Reports & Datasheets</Text>
+          </View>
+          <MaterialCommunityIcons name="chevron-right" size={18} color={colors.textSecondary} />
+        </TouchableOpacity>
+      ),
+    },
+    {
       title: 'Units & Preferences',
       rows: () => (
         <>
@@ -139,7 +154,7 @@ const styles = StyleSheet.create({
   header:       { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 14, borderBottomWidth: 1 },
   back:         { padding: 4 },
   headerTitle:  { fontSize: SIZES.lg, ...FONTS.bold },
-  body:         { padding: 16, paddingBottom: 36 },
+  body:         { padding: 16, paddingBottom: 120 },
 
   section:      { marginBottom: 18 },
   sectionTitle: { fontSize: SIZES.xs, ...FONTS.bold, textTransform: 'uppercase', letterSpacing: 0.8, marginBottom: 8 },

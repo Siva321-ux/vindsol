@@ -1,12 +1,14 @@
 import React from 'react';
-import { View, Text, StyleSheet, SafeAreaView, ScrollView, TouchableOpacity } from 'react-native';
+import { View, Text, StyleSheet, SafeAreaView, ScrollView, TouchableOpacity, Alert } from 'react-native';
 import { MaterialCommunityIcons, Feather } from '@expo/vector-icons';
 import { SIZES, FONTS, SHADOWS } from '../theme/theme';
 import { useTheme } from '../context/ThemeContext';
+import { useAuth } from '../context/AuthContext';
 
 const ROUTE_MAP = {
   orders:        'MyOrders',
   calculations:  'MyCalculations',
+  saved:         'SavedTab',
   notifications: 'Notifications',
   support:       'HelpSupport',
   about:         'AboutVindSol',
@@ -15,6 +17,22 @@ const ROUTE_MAP = {
 
 const ProfileScreen = ({ navigation }) => {
   const { colors } = useTheme();
+  const { user, isLoggedIn, logout } = useAuth();
+
+  const handleLogout = () => {
+    Alert.alert(
+      'Log Out',
+      'Are you sure you want to log out of your VindSol account?',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Log Out',
+          style: 'destructive',
+          onPress: () => logout(),
+        },
+      ]
+    );
+  };
 
   const menuItems = [
     { id: 'orders', title: 'My Orders', icon: 'package-variant-closed', badge: null },
@@ -30,7 +48,11 @@ const ProfileScreen = ({ navigation }) => {
     <TouchableOpacity
       key={item.id}
       style={[styles.menuItem, { backgroundColor: colors.card, borderBottomColor: colors.borderLight }]}
-      onPress={() => ROUTE_MAP[item.id] && navigation.navigate(ROUTE_MAP[item.id])}
+      onPress={() => {
+        if (ROUTE_MAP[item.id]) {
+          navigation.navigate(ROUTE_MAP[item.id]);
+        }
+      }}
       activeOpacity={0.7}
     >
       <View style={styles.menuItemLeft}>
@@ -52,38 +74,66 @@ const ProfileScreen = ({ navigation }) => {
 
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
-      <ScrollView showsVerticalScrollIndicator={false}>
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 120 }}>
         {/* Header */}
         <View style={[styles.header, { backgroundColor: colors.headerBg }]}>
           <Text style={[styles.headerTitle, { color: colors.text }]}>Profile</Text>
         </View>
 
-        {/* Profile Card */}
-        <View style={[styles.profileSection, { backgroundColor: colors.card, borderColor: colors.borderLight, borderWidth: 1 }]}>
-          <View style={[styles.avatarContainer, { backgroundColor: colors.primarySurface }]}>
-            <MaterialCommunityIcons name="account" size={48} color={colors.primary} />
+        {/* Profile Card (Logged In vs Guest) */}
+        {isLoggedIn && user ? (
+          <View style={[styles.profileSection, { backgroundColor: colors.card, borderColor: colors.borderLight, borderWidth: 1 }]}>
+            <View style={[styles.avatarContainer, { backgroundColor: colors.primarySurface }]}>
+              <MaterialCommunityIcons name="account" size={48} color={colors.primary} />
+            </View>
+            <Text style={[styles.userName, { color: colors.text }]}>{user.name || 'VindSol User'}</Text>
+            <Text style={[styles.userEmail, { color: colors.textSecondary }]}>{user.email || 'user@example.com'}</Text>
+            <TouchableOpacity
+              style={[styles.editButton, { borderColor: colors.primary }]}
+              onPress={() => navigation.navigate('EditProfile', { user })}
+              activeOpacity={0.8}
+            >
+              <Text style={[styles.editButtonText, { color: colors.primary }]}>Edit Profile</Text>
+            </TouchableOpacity>
           </View>
-          <Text style={[styles.userName, { color: colors.text }]}>John Doe</Text>
-          <Text style={[styles.userEmail, { color: colors.textSecondary }]}>john@example.com</Text>
-          <TouchableOpacity
-            style={[styles.editButton, { borderColor: colors.primary }]}
-            onPress={() => navigation.navigate('EditProfile', { user: { name: 'John Doe', email: 'john@example.com', phone: '+91 98765 43210', company: 'VindSol Renewable Systems', address: 'Bengaluru, Karnataka, India' } })}
-            activeOpacity={0.8}
-          >
-            <Text style={[styles.editButtonText, { color: colors.primary }]}>Edit Profile</Text>
-          </TouchableOpacity>
-        </View>
+        ) : (
+          <View style={[styles.guestCard, { backgroundColor: colors.card, borderColor: colors.borderLight, borderWidth: 1 }]}>
+            <View style={[styles.guestIconWrap, { backgroundColor: colors.primarySurface }]}>
+              <MaterialCommunityIcons name="account-circle-outline" size={48} color={colors.primary} />
+            </View>
+            <Text style={[styles.guestTitle, { color: colors.text }]}>Welcome to VindSol</Text>
+            <Text style={[styles.guestSub, { color: colors.textSecondary }]}>
+              Sign in or create an account to save calculation projects and track orders.
+            </Text>
+            <View style={styles.authBtnRow}>
+              <TouchableOpacity
+                style={[styles.authBtn, styles.loginBtn, { backgroundColor: colors.primary }]}
+                onPress={() => navigation.navigate('Login')}
+              >
+                <Text style={styles.loginBtnText}>Sign In</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[styles.authBtn, styles.registerBtn, { borderColor: colors.primary }]}
+                onPress={() => navigation.navigate('Register')}
+              >
+                <Text style={[styles.registerBtnText, { color: colors.primary }]}>Create Account</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        )}
 
         {/* Menu Section */}
         <View style={[styles.menuSection, { backgroundColor: colors.card, borderColor: colors.borderLight, borderWidth: 1 }]}>
           {menuItems.map(renderMenuItem)}
         </View>
 
-        {/* Logout Button */}
-        <TouchableOpacity style={styles.logoutButton} activeOpacity={0.8}>
-          <MaterialCommunityIcons name="logout" size={22} color="#EF5350" />
-          <Text style={styles.logoutText}>Log Out</Text>
-        </TouchableOpacity>
+        {/* Logout Button (if logged in) */}
+        {isLoggedIn && (
+          <TouchableOpacity style={styles.logoutButton} onPress={handleLogout} activeOpacity={0.8}>
+            <MaterialCommunityIcons name="logout" size={22} color="#EF5350" />
+            <Text style={styles.logoutText}>Log Out</Text>
+          </TouchableOpacity>
+        )}
       </ScrollView>
     </SafeAreaView>
   );
@@ -195,6 +245,58 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontWeight: '700',
     color: '#EF5350',
+  },
+  guestCard: {
+    alignItems: 'center',
+    paddingVertical: 24,
+    paddingHorizontal: 20,
+    marginHorizontal: 16,
+    borderRadius: 20,
+    ...SHADOWS.small,
+    marginBottom: 16,
+  },
+  guestIconWrap: {
+    width: 72,
+    height: 72,
+    borderRadius: 36,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 12,
+  },
+  guestTitle: {
+    fontSize: 18,
+    fontWeight: '800',
+    marginBottom: 6,
+  },
+  guestSub: {
+    fontSize: 13,
+    textAlign: 'center',
+    marginBottom: 18,
+    lineHeight: 18,
+  },
+  authBtnRow: {
+    flexDirection: 'row',
+    gap: 12,
+    width: '100%',
+  },
+  authBtn: {
+    flex: 1,
+    paddingVertical: 12,
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  loginBtnText: {
+    color: '#FFFFFF',
+    fontSize: 14,
+    fontWeight: '700',
+  },
+  registerBtn: {
+    borderWidth: 1.5,
+  },
+  registerBtnText: {
+    fontSize: 14,
+    fontWeight: '700',
   },
 });
 

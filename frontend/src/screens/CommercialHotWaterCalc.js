@@ -1,222 +1,532 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import {
   View, Text, StyleSheet, ScrollView, TouchableOpacity,
-  KeyboardAvoidingView, Platform,
+  KeyboardAvoidingView, Platform, StatusBar,
 } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import theme from '../theme/theme';
-import { APPLICATION_TYPES } from '../data/mockData';
 import { calculateCommercialCapacity } from '../data/mockData';
-import { FormInput, DropdownSelect, ToggleButton, StepIndicator, Button } from '../components';
+import { FormInput, DropdownSelect, StepIndicator, Button } from '../components';
 import { useTheme } from '../context/ThemeContext';
+import { exportCommercialPDF } from '../services/pdfGenerator';
 
-// ─── Per-person consumption norms (litres/person/day at 55°C) ─────────────────
-const CONSUMPTION_NORMS = {
-  hotel:    90,
-  hospital: 120,
-  restaurant: 15,
-  office:   12,
-  school:   10,
-  gym:      40,
-  laundry:  50,
-  other:    20,
-};
+const DIVERSITY_OPTIONS = [
+  { label: '70% (Standard Commercial)', value: '70' },
+  { label: '75% (Medium Peak)', value: '75' },
+  { label: '80% (High Peak Demand)', value: '80' },
+];
 
-// ─── Live result preview card ──────────────────────────────────────────────────
-const LivePreview = ({ result }) => {
-  const { colors } = useTheme();
-  if (!result) return null;
-  const { requiredKW, energyKWh, deltaT, recommendedModel } = result;
-  return (
-    <View style={[styles.preview, { backgroundColor: colors.primarySurface, borderColor: colors.borderLight }]}>
-      <Text style={[styles.previewTitle, { color: colors.primary }]}>Live Calculation Preview</Text>
-      <View style={styles.previewRow}>
-        <View style={styles.previewItem}>
-          <Text style={[styles.previewLabel, { color: colors.textSecondary }]}>Temp Rise</Text>
-          <Text style={[styles.previewValue, { color: colors.text }]}>{deltaT}°C</Text>
-        </View>
-        <View style={styles.previewItem}>
-          <Text style={[styles.previewLabel, { color: colors.textSecondary }]}>Energy / Day</Text>
-          <Text style={[styles.previewValue, { color: colors.text }]}>{energyKWh} kWh</Text>
-        </View>
-        <View style={styles.previewItem}>
-          <Text style={[styles.previewLabel, { color: colors.textSecondary }]}>Required</Text>
-          <Text style={[styles.previewValue, { color: colors.primary }]}>{requiredKW} kW</Text>
-        </View>
-      </View>
-      {recommendedModel && (
-        <View style={[styles.previewModel, { borderTopColor: colors.borderLight }]}>
-          <MaterialCommunityIcons name="check-decagram" size={16} color={colors.primary} />
-          <Text style={[styles.previewModelText, { color: colors.text }]}>
-            Best match: <Text style={{ fontWeight: '700', color: colors.text }}>{recommendedModel.model}</Text>
-            {' '}({recommendedModel.heatingCapacityKW} kW)
-          </Text>
-        </View>
-      )}
-    </View>
-  );
-};
+const WORKING_HOURS_OPTIONS = [
+  { label: '5 Hours (Fast Recovery)', value: '5' },
+  { label: '6 Hours (Optimal Speed)', value: '6' },
+  { label: '7 Hours (Standard)', value: '7' },
+  { label: '7.5 Hours (Eco Standard)', value: '7.5' },
+];
+
+const STEPS = ['Basic Inputs', 'Calculations', 'System Recommendation'];
 
 export default function CommercialHotWaterCalc({ navigation }) {
-  const [appType,  setAppType]  = useState('hotel');
-  const [numUsers, setNumUsers] = useState('');
-  const [dailyLPD, setDailyLPD] = useState('');   // auto-filled from norms, editable
-  const [inletTemp,    setInletTemp]    = useState('20');
-  const [outletTemp,   setOutletTemp]   = useState('55');
-  const [heatingHours, setHeatingHours] = useState('8');
-  const [powerSupply,  setPowerSupply]  = useState('415V');
+  const safeTopPadding = Platform.OS === 'ios' ? 44 : (StatusBar.currentHeight || 24) + 8;
+
+  // Step State
+  const [currentStep, setCurrentStep] = useState(0);
+  const [selectedOptionId, setSelectedOptionId] = useState('modular-n1');
+  const [expandedCardId, setExpandedCardId] = useState('modular-n1');
+
+  // Inputs State
+  const [flats, setFlats] = useState('266');
+  const [occupancyPerFlat, setOccupancyPerFlat] = useState('2');
+  const [waterPerPerson, setWaterPerPerson] = useState('40');
+  const [diversityFactor, setDiversityFactor] = useState('70');
+  const [workingHours, setWorkingHours] = useState('7.5');
+  const [coldWaterTemp, setColdWaterTemp] = useState('11');
+  const [hotWaterTemp, setHotWaterTemp] = useState('60');
   const [error, setError] = useState('');
   const { colors } = useTheme();
 
-  // Auto-fill daily requirement when users entered
-  const handleUsers = val => {
-    setNumUsers(val);
-    const norm = CONSUMPTION_NORMS[appType] || 20;
-    if (val && !isNaN(val)) {
-      setDailyLPD(String(parseInt(val, 10) * norm));
-    } else {
-      setDailyLPD('');
+  // Calculation Result
+  const calcResult = useMemo(() => {
+    const f = parseFloat(flats);
+    const o = parseFloat(occupancyPerFlat);
+    const w = parseFloat(waterPerPerson);
+    const d = parseFloat(diversityFactor);
+    const h = parseFloat(workingHours);
+    const tc = parseFloat(coldWaterTemp);
+    const th = parseFloat(hotWaterTemp);
+
+    if (!f || !o || !w || !d || !h || isNaN(tc) || isNaN(th) || th <= tc || h <= 0) {
+      return null;
     }
-  };
 
-  // Recompute when app type changes
-  const handleAppType = val => {
-    setAppType(val);
-    if (numUsers && !isNaN(numUsers)) {
-      const norm = CONSUMPTION_NORMS[val] || 20;
-      setDailyLPD(String(parseInt(numUsers, 10) * norm));
-    }
-  };
+    return calculateCommercialCapacity({
+      flats: f,
+      occupancyPerFlat: o,
+      waterPerPerson: w,
+      diversityFactor: d,
+      workingHours: h,
+      coldWaterTemp: tc,
+      hotWaterTemp: th,
+    });
+  }, [flats, occupancyPerFlat, waterPerPerson, diversityFactor, workingHours, coldWaterTemp, hotWaterTemp]);
 
-  // Live result (only when all fields are valid numbers)
-  const liveResult = (() => {
-    const v  = parseFloat(dailyLPD);
-    const ti = parseFloat(inletTemp);
-    const to = parseFloat(outletTemp);
-    const h  = parseFloat(heatingHours);
-    if (!v || !ti || !to || !h || to <= ti || h <= 0) return null;
-    return calculateCommercialCapacity({ volumeLitres: v, inletTemp: ti, outletTemp: to, heatingHours: h });
-  })();
-
-  const handleCalculate = () => {
+  const validateStep0 = () => {
     setError('');
-    if (!liveResult) {
-      setError('Please fill all fields correctly. Outlet temperature must be higher than inlet.');
+    if (!calcResult) {
+      setError('Please fill all input fields correctly. Hot water temperature must be greater than cold water temperature.');
+      return false;
+    }
+    return true;
+  };
+
+  const handleNextStep = () => {
+    if (currentStep === 0) {
+      if (!validateStep0()) return;
+      setCurrentStep(1);
+    } else if (currentStep === 1) {
+      setCurrentStep(2);
+    } else {
+      // Step 2 -> Navigate to full ResultScreen
+      const activeOption = calcResult?.allRecommendations?.find((o) => o.id === selectedOptionId) || calcResult?.allRecommendations?.[0];
+      navigation.navigate('ResultScreen', {
+        calcResult: {
+          ...calcResult,
+          recommendedModel: activeOption?.model || calcResult.recommendedModel,
+        },
+        type: 'commercial',
+      });
+    }
+  };
+
+  const handlePrevStep = () => {
+    setError('');
+    if (currentStep > 0) {
+      setCurrentStep(currentStep - 1);
+    } else {
+      navigation.goBack();
+    }
+  };
+
+  const handleStepPress = (stepIdx) => {
+    if (stepIdx > 0 && !calcResult) {
+      setError('Please complete valid inputs first before viewing calculations.');
       return;
     }
-    navigation.navigate('ResultScreen', {
-      calcResult: liveResult,
-      type: 'commercial',
+    setError('');
+    setCurrentStep(stepIdx);
+  };
+
+  const toggleExpandCard = (optId) => {
+    setSelectedOptionId(optId);
+    setExpandedCardId(expandedCardId === optId ? null : optId);
+  };
+
+  const openProductDetail = (model) => {
+    if (model) {
+      navigation.navigate('ProductDetail', { product: model });
+    }
+  };
+
+  const openRecommendationDetail = (opt) => {
+    setSelectedOptionId(opt.id);
+    navigation.navigate('RecommendationDetail', {
+      option: opt,
+      calcResult,
     });
   };
 
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <View style={[styles.container, { backgroundColor: colors.background }]}>
-        {/* Header */}
-        <View style={[styles.header, { backgroundColor: colors.headerBg, borderBottomColor: colors.borderLight }]}>
-          <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
+        {/* Header with Safe Area Top Padding & Direct Access Downloads Icon */}
+        <View style={[styles.header, { backgroundColor: colors.headerBg, borderBottomColor: colors.borderLight, paddingTop: safeTopPadding }]}>
+          <TouchableOpacity onPress={handlePrevStep} style={styles.backButton}>
             <MaterialCommunityIcons name="arrow-left" size={24} color={colors.text} />
           </TouchableOpacity>
-          <Text style={[styles.headerTitle, { color: colors.text }]}>Commercial Hot Water</Text>
+          <View style={{ flex: 1 }}>
+            <Text style={[styles.headerTitle, { color: colors.text }]}>Commercial Heat Pump Sizing</Text>
+            <Text style={[styles.headerSubtitle, { color: colors.textSecondary }]}>
+              Step {currentStep + 1} of 3: {STEPS[currentStep]}
+            </Text>
+          </View>
+          <TouchableOpacity
+            style={styles.downloadIconBtn}
+            onPress={() => navigation.navigate('DownloadsScreen')}
+          >
+            <MaterialCommunityIcons name="folder-download-outline" size={24} color={colors.primary} />
+          </TouchableOpacity>
         </View>
 
-        <ScrollView style={styles.scrollView} contentContainerStyle={styles.content}
-          keyboardShouldPersistTaps="handled">
+        <ScrollView
+          style={styles.scrollView}
+          contentContainerStyle={styles.content}
+          keyboardShouldPersistTaps="handled"
+        >
+          {/* Interactive Step Indicator */}
           <StepIndicator
-            steps={['Application', 'Details', 'Installation', 'Review']}
-            currentStep={0}
+            steps={STEPS}
+            currentStep={currentStep}
+            onStepPress={handleStepPress}
           />
 
-          {/* ── Application type ── */}
-          <View style={styles.formSection}>
-            <DropdownSelect
-              label="Application Type"
-              options={APPLICATION_TYPES}
-              selectedValue={appType}
-              onValueChange={handleAppType}
-            />
+          {/* 🟢 STEP 1: USER INPUTS */}
+          {currentStep === 0 && (
+            <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.borderLight }]}>
+              <View style={styles.sectionHeader}>
+                <View style={[styles.sectionIconBg, { backgroundColor: '#E8F5E9' }]}>
+                  <MaterialCommunityIcons name="pencil-box-outline" size={20} color="#0B7A3E" />
+                </View>
+                <Text style={[styles.sectionTitle, { color: colors.text }]}>Commercial Sizing Parameters</Text>
+              </View>
 
-            <FormInput
-              label="Number of Users / Occupants"
-              placeholder="e.g. 50"
-              unit="Users"
-              value={numUsers}
-              onChangeText={handleUsers}
-              keyboardType="numeric"
-            />
+              <View style={styles.inputGrid}>
+                <View style={styles.halfWidth}>
+                  <FormInput
+                    label="Number of Flats"
+                    placeholder="e.g. 266"
+                    unit="flats"
+                    value={flats}
+                    onChangeText={setFlats}
+                    keyboardType="numeric"
+                  />
+                </View>
+                <View style={styles.halfWidth}>
+                  <FormInput
+                    label="Occupancy per Flat"
+                    placeholder="e.g. 2"
+                    unit="persons"
+                    value={occupancyPerFlat}
+                    onChangeText={setOccupancyPerFlat}
+                    keyboardType="numeric"
+                  />
+                </View>
+              </View>
 
-            <FormInput
-              label="Daily Hot Water Requirement"
-              placeholder="Auto-filled from norm (editable)"
-              unit="Litres"
-              value={dailyLPD}
-              onChangeText={setDailyLPD}
-              keyboardType="numeric"
-            />
+              <FormInput
+                label="Water Consumption per Person"
+                placeholder="e.g. 40"
+                unit="liters/day"
+                value={waterPerPerson}
+                onChangeText={setWaterPerPerson}
+                keyboardType="numeric"
+              />
 
-            <FormInput
-              label="Inlet (Cold Water) Temperature"
-              placeholder="e.g. 20"
-              unit="°C"
-              value={inletTemp}
-              onChangeText={setInletTemp}
-              keyboardType="numeric"
-            />
+              <DropdownSelect
+                label="Diversity Factor (%)"
+                options={DIVERSITY_OPTIONS}
+                selectedValue={diversityFactor}
+                onValueChange={setDiversityFactor}
+              />
 
-            <FormInput
-              label="Required Outlet Temperature"
-              placeholder="e.g. 55"
-              unit="°C"
-              value={outletTemp}
-              onChangeText={setOutletTemp}
-              keyboardType="numeric"
-            />
+              <DropdownSelect
+                label="Working Hours (Daily Heating Window)"
+                options={WORKING_HOURS_OPTIONS}
+                selectedValue={workingHours}
+                onValueChange={setWorkingHours}
+              />
 
-            <FormInput
-              label="Daily Heating Duration"
-              placeholder="e.g. 8"
-              unit="Hours"
-              value={heatingHours}
-              onChangeText={setHeatingHours}
-              keyboardType="numeric"
-            />
+              <View style={styles.inputGrid}>
+                <View style={styles.halfWidth}>
+                  <FormInput
+                    label="Cold Water Temp"
+                    placeholder="e.g. 11"
+                    unit="°C"
+                    value={coldWaterTemp}
+                    onChangeText={setColdWaterTemp}
+                    keyboardType="numeric"
+                  />
+                </View>
+                <View style={styles.halfWidth}>
+                  <FormInput
+                    label="Hot Water Temp"
+                    placeholder="e.g. 60"
+                    unit="°C"
+                    value={hotWaterTemp}
+                    onChangeText={setHotWaterTemp}
+                    keyboardType="numeric"
+                  />
+                </View>
+              </View>
+            </View>
+          )}
 
-            <ToggleButton
-              label="Power Supply"
-              options={['220V', '415V']}
-              selected={powerSupply}
-              onSelect={setPowerSupply}
-            />
-          </View>
+          {/* 🟡 STEP 2: AUTO CALCULATED FIELDS */}
+          {currentStep === 1 && (
+            <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.borderLight }]}>
+              <View style={styles.sectionHeader}>
+                <View style={[styles.sectionIconBg, { backgroundColor: '#FFF3E0' }]}>
+                  <MaterialCommunityIcons name="calculator" size={20} color="#FF9800" />
+                </View>
+                <Text style={[styles.sectionTitle, { color: colors.text }]}>Calculated Energy & Heating Load</Text>
+              </View>
 
-          {/* Live preview */}
-          <LivePreview result={liveResult} />
+              {calcResult ? (
+                <>
+                  <View style={styles.calcGrid}>
+                    <View style={[styles.calcBox, { backgroundColor: colors.primarySurface }]}>
+                      <Text style={[styles.calcLabel, { color: colors.textSecondary }]}>Total Occupants</Text>
+                      <Text style={[styles.calcValue, { color: colors.text }]}>{calcResult.totalOccupants.toLocaleString()}</Text>
+                      <Text style={styles.calcSub}>Flats × Occupancy</Text>
+                    </View>
 
-          {/* Error */}
+                    <View style={[styles.calcBox, { backgroundColor: colors.primarySurface }]}>
+                      <Text style={[styles.calcLabel, { color: colors.textSecondary }]}>Total Water</Text>
+                      <Text style={[styles.calcValue, { color: colors.text }]}>{calcResult.totalWaterRequirement.toLocaleString()} L</Text>
+                      <Text style={styles.calcSub}>Occupants × 40 L</Text>
+                    </View>
+
+                    <View style={[styles.calcBox, { backgroundColor: colors.primarySurface }]}>
+                      <Text style={[styles.calcLabel, { color: colors.textSecondary }]}>Diversified Demand</Text>
+                      <Text style={[styles.calcValue, { color: colors.primary }]}>{calcResult.diversifiedDemand.toLocaleString()} L</Text>
+                      <Text style={styles.calcSub}>Total Water × {calcResult.diversityFactor}%</Text>
+                    </View>
+
+                    <View style={[styles.calcBox, { backgroundColor: colors.primarySurface }]}>
+                      <Text style={[styles.calcLabel, { color: colors.textSecondary }]}>Temp Rise (ΔT)</Text>
+                      <Text style={[styles.calcValue, { color: colors.text }]}>{calcResult.deltaT} °C</Text>
+                      <Text style={styles.calcSub}>{coldWaterTemp}°C → {hotWaterTemp}°C</Text>
+                    </View>
+                  </View>
+
+                  <View style={[styles.energyBanner, { backgroundColor: '#E3F2FD', borderColor: '#BBDEFB' }]}>
+                    <View style={styles.energyItem}>
+                      <Text style={styles.energyLabel}>Energy Required</Text>
+                      <Text style={styles.energyValue}>{calcResult.energyKcalHr.toLocaleString()} kcal/hr</Text>
+                      <Text style={styles.energyFormula}>Q = m × c × ΔT / hours</Text>
+                    </View>
+                    <View style={styles.energyDivider} />
+                    <View style={styles.energyItem}>
+                      <Text style={styles.energyLabel}>Equivalent Energy</Text>
+                      <Text style={[styles.energyValue, { color: '#0B7A3E' }]}>{calcResult.requiredKW} kW</Text>
+                      <Text style={styles.energyFormula}>kcal/hr ÷ 860</Text>
+                    </View>
+                  </View>
+                </>
+              ) : (
+                <Text style={{ color: colors.textSecondary, textAlign: 'center', marginVertical: 20 }}>
+                  Invalid input parameters. Please return to Step 1.
+                </Text>
+              )}
+            </View>
+          )}
+
+          {/* 🔵 STEP 3: ALL EXPANDABLE SYSTEM RECOMMENDATION CARDS */}
+          {currentStep === 2 && calcResult && (
+            <View style={{ gap: 16 }}>
+              {calcResult.allRecommendations?.map((opt, idx) => {
+                const isSelected = selectedOptionId === opt.id || (!selectedOptionId && idx === 0);
+                const isExpanded = expandedCardId === opt.id;
+
+                return (
+                  <View
+                    key={opt.id}
+                    style={[
+                      styles.card,
+                      {
+                        backgroundColor: colors.card,
+                        borderColor: isSelected ? '#0B7A3E' : colors.borderLight,
+                        borderWidth: isSelected ? 2 : 1,
+                      },
+                    ]}
+                  >
+                    {/* Header Row: Radio Button + Strategy Title + Expand Arrow */}
+                    <TouchableOpacity
+                      activeOpacity={0.88}
+                      onPress={() => toggleExpandCard(opt.id)}
+                      style={styles.optionHeaderRow}
+                    >
+                      <View style={styles.optionRadio}>
+                        <MaterialCommunityIcons
+                          name={isSelected ? 'radiobox-marked' : 'radiobox-blank'}
+                          size={22}
+                          color={isSelected ? '#0B7A3E' : colors.textSecondary}
+                        />
+                        <Text style={[styles.optionTitle, { color: colors.text }]}>{opt.title}</Text>
+                      </View>
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                        <View style={[styles.optionBadge, { backgroundColor: opt.badgeColor + '20' }]}>
+                          <Text style={[styles.optionBadgeText, { color: opt.badgeColor }]}>{opt.badge}</Text>
+                        </View>
+                        <MaterialCommunityIcons
+                          name={isExpanded ? 'chevron-up' : 'chevron-down'}
+                          size={22}
+                          color={colors.textSecondary}
+                        />
+                      </View>
+                    </TouchableOpacity>
+
+                    {/* Model Banner Card (Tapping opens Product Details) */}
+                    <TouchableOpacity
+                      activeOpacity={0.88}
+                      onPress={() => openProductDetail(opt.model)}
+                      style={[
+                        styles.modelHeaderCard,
+                        { backgroundColor: isSelected ? (opt.isHybrid ? '#880E4F' : '#0B7A3E') : '#37474F' },
+                      ]}
+                    >
+                      <View style={{ flex: 1 }}>
+                        <Text style={styles.recommendedTag}>{opt.strategy.toUpperCase()}</Text>
+                        <Text style={styles.modelTitle}>
+                          {opt.isHybrid
+                            ? `${opt.model?.model} + ${opt.hybridModel2?.model}`
+                            : opt.model?.model}
+                        </Text>
+                        <Text style={styles.modelSub}>{opt.unitsConfig}</Text>
+                      </View>
+                      <View style={styles.copBadge}>
+                        <Text style={[styles.copVal, opt.isHybrid && { color: '#C2185B' }]}>{opt.totalOutputKW} kW</Text>
+                        <Text style={styles.copTxt}>Installed</Text>
+                      </View>
+                    </TouchableOpacity>
+
+                    {/* Summary Spec Table (Always Visible) */}
+                    <View style={styles.specTable}>
+                      <View style={styles.specRow}>
+                        <Text style={[styles.specLabel, { color: colors.textSecondary }]}>Heat Pump Models</Text>
+                        <Text style={[styles.specValue, { color: colors.text }]}>
+                          {opt.isHybrid
+                            ? `${opt.model?.model} (${opt.model?.heatingCapacityKW}kW) & ${opt.hybridModel2?.model} (${opt.hybridModel2?.heatingCapacityKW}kW)`
+                            : `${opt.model?.model} (${opt.model?.heatingCapacityKW} kW Output)`}
+                        </Text>
+                      </View>
+                      <View style={styles.specRow}>
+                        <Text style={[styles.specLabel, { color: colors.textSecondary }]}>Power Input (each)</Text>
+                        <Text style={[styles.specValue, { color: colors.text }]}>{opt.inputKW} kW</Text>
+                      </View>
+                      <View style={styles.specRow}>
+                        <Text style={[styles.specLabel, { color: colors.textSecondary }]}>Number of Heat Pumps</Text>
+                        <Text style={[styles.specValue, { color: colors.primary, fontWeight: '700' }]}>{opt.unitsConfig}</Text>
+                      </View>
+                      <View style={styles.specRow}>
+                        <Text style={[styles.specLabel, { color: colors.textSecondary }]}>Storage Tanks</Text>
+                        <Text style={[styles.specValue, { color: colors.text }]}>{opt.storageTanksCount} units</Text>
+                      </View>
+                      <View style={[styles.specRow, { borderBottomWidth: 0 }]}>
+                        <Text style={[styles.specLabel, { color: colors.textSecondary }]}>Tank Capacity</Text>
+                        <Text style={[styles.specValue, { color: colors.text }]}>{opt.tankCapacityLiters.toLocaleString()} Liters each</Text>
+                      </View>
+                    </View>
+
+                    {/* Dedicated Screen Navigation Button */}
+                    <TouchableOpacity
+                      style={[styles.openDetailBtn, { backgroundColor: colors.primarySurface, borderColor: colors.primary, marginTop: 10 }]}
+                      onPress={() => openRecommendationDetail(opt)}
+                    >
+                      <MaterialCommunityIcons name="open-in-new" size={18} color={colors.primary} />
+                      <Text style={[styles.openDetailBtnText, { color: colors.primary }]}>
+                        Open Dedicated {opt.title} Screen →
+                      </Text>
+                    </TouchableOpacity>
+
+                    {/* ── EXPANDABLE DETAILED TECH SPECS ── */}
+                    {isExpanded && (
+                      <View style={styles.expandedContent}>
+                        <View style={styles.expandHeader}>
+                          <MaterialCommunityIcons name="cog-outline" size={18} color={colors.primary} />
+                          <Text style={[styles.expandTitle, { color: colors.primary }]}>
+                            Engineering Specifications ({opt.model?.model})
+                          </Text>
+                        </View>
+
+                        <View style={styles.detailGrid}>
+                          <View style={styles.detailRow}>
+                            <Text style={styles.detailKey}>Heating BTU/hr:</Text>
+                            <Text style={styles.detailVal}>{opt.model?.heatingCapacityBTU?.toLocaleString()} BTU/hr</Text>
+                          </View>
+                          <View style={styles.detailRow}>
+                            <Text style={styles.detailKey}>COP Efficiency:</Text>
+                            <Text style={styles.detailVal}>{opt.model?.cop || '4.3'}</Text>
+                          </View>
+                          <View style={styles.detailRow}>
+                            <Text style={styles.detailKey}>Compressor Brand:</Text>
+                            <Text style={styles.detailVal}>{opt.model?.compressor || 'Copeland / Danfoss'}</Text>
+                          </View>
+                          <View style={styles.detailRow}>
+                            <Text style={styles.detailKey}>Refrigerant Gas:</Text>
+                            <Text style={styles.detailVal}>R407c Eco-Friendly</Text>
+                          </View>
+                          <View style={styles.detailRow}>
+                            <Text style={styles.detailKey}>Expansion Valve:</Text>
+                            <Text style={styles.detailVal}>Electronic EEV Valve</Text>
+                          </View>
+                          <View style={styles.detailRow}>
+                            <Text style={styles.detailKey}>Pipe Size:</Text>
+                            <Text style={styles.detailVal}>{opt.model?.pipeSize || 'DN40 / DN50'}</Text>
+                          </View>
+                          <View style={styles.detailRow}>
+                            <Text style={styles.detailKey}>Unit Dimensions:</Text>
+                            <Text style={styles.detailVal}>{opt.model?.dimensions || '1450 × 760 × 1080 mm'}</Text>
+                          </View>
+                          <View style={styles.detailRow}>
+                            <Text style={styles.detailKey}>Unit Weight:</Text>
+                            <Text style={styles.detailVal}>{opt.model?.weightKG || 320} kg</Text>
+                          </View>
+                        </View>
+
+                        {/* Button to Open Full Product Details Screen */}
+                        <TouchableOpacity
+                          style={[styles.openDetailBtn, { backgroundColor: colors.primarySurface, borderColor: colors.primary }]}
+                          onPress={() => openProductDetail(opt.model)}
+                        >
+                          <MaterialCommunityIcons name="text-box-search-outline" size={18} color={colors.primary} />
+                          <Text style={[styles.openDetailBtnText, { color: colors.primary }]}>
+                            Open Full {opt.model?.model} Catalog & Datasheet →
+                          </Text>
+                        </TouchableOpacity>
+                      </View>
+                    )}
+                  </View>
+                );
+              })}
+
+              {/* Download PDF Specification Report Button */}
+              <TouchableOpacity
+                style={[styles.pdfExportCard, { backgroundColor: '#0B7A3E' }]}
+                activeOpacity={0.88}
+                onPress={() => exportCommercialPDF(calcResult)}
+              >
+                <MaterialCommunityIcons name="file-pdf-box" size={28} color="#FFFFFF" />
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.pdfExportTitle}>Download Full Engineering PDF Report</Text>
+                  <Text style={styles.pdfExportSub}>
+                    Includes all {calcResult.allRecommendations?.length || 5} system options & complete VCHP spec tables for {calcResult.requiredKW} kW
+                  </Text>
+                </View>
+                <MaterialCommunityIcons name="download" size={22} color="#FFFFFF" />
+              </TouchableOpacity>
+            </View>
+          )}
+
+          {/* Error Message */}
           {error ? (
             <View style={styles.errorBox}>
               <MaterialCommunityIcons name="alert-circle-outline" size={18} color="#C62828" />
               <Text style={styles.errorText}>{error}</Text>
             </View>
           ) : null}
-
-          {/* Info box */}
-          <View style={[styles.infoBox, { backgroundColor: colors.primarySurface }]}>
-            <MaterialCommunityIcons name="information" size={18} color={colors.primary} />
-            <Text style={[styles.infoText, { color: colors.text }]}>
-              Daily LPD is auto-calculated from occupancy norms ({CONSUMPTION_NORMS[appType]} L/person for {appType}).
-              You can override it manually.
-            </Text>
-          </View>
         </ScrollView>
 
-        {/* Footer */}
+        {/* Dynamic Multi-Step Footer */}
         <View style={[styles.footer, { backgroundColor: colors.card, borderTopColor: colors.borderLight }]}>
-          <Button
-            title={liveResult ? `Calculate — ${liveResult.requiredKW} kW required` : 'Calculate'}
-            onPress={handleCalculate}
-          />
+          <TouchableOpacity
+            style={[styles.prevButton, { borderColor: colors.borderLight }]}
+            onPress={handlePrevStep}
+          >
+            <MaterialCommunityIcons name="arrow-left" size={18} color={colors.text} />
+            <Text style={[styles.prevButtonText, { color: colors.text }]}>Back</Text>
+          </TouchableOpacity>
+
+          <View style={{ flex: 1 }}>
+            <Button
+              title={
+                currentStep === 0
+                  ? 'View Calculations →'
+                  : currentStep === 1
+                  ? 'View System Recommendation →'
+                  : `Generate Design Report (${calcResult?.requiredKW || 0} kW)`
+              }
+              onPress={handleNextStep}
+            />
+          </View>
         </View>
       </View>
     </KeyboardAvoidingView>
@@ -224,28 +534,311 @@ export default function CommercialHotWaterCalc({ navigation }) {
 }
 
 const styles = StyleSheet.create({
-  container:   { flex: 1 },
-  header:      { flexDirection: 'row', alignItems: 'center', padding: theme.SIZES.spacing16, borderBottomWidth: 1 },
-  backButton:  { marginRight: theme.SIZES.spacing16 },
-  headerTitle: { fontSize: theme.SIZES.lg, fontWeight: theme.FONTS.semiBold.fontWeight },
-  scrollView:  { flex: 1 },
-  content:     { padding: theme.SIZES.spacing16, paddingBottom: 120 },
-  formSection: { marginTop: theme.SIZES.spacing16 },
+  container: { flex: 1 },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    padding: theme.SIZES.spacing16,
+    borderBottomWidth: 1,
+  },
+  backButton: { marginRight: theme.SIZES.spacing12 },
+  headerTitle: { fontSize: theme.SIZES.lg, fontWeight: theme.FONTS.bold.fontWeight },
+  headerSubtitle: { fontSize: theme.SIZES.xs, marginTop: 2 },
+  scrollView: { flex: 1 },
+  content: { padding: theme.SIZES.spacing16, paddingBottom: 120 },
 
-  preview:       { borderRadius: 16, padding: 16, marginTop: 16, borderWidth: 1 },
-  previewTitle:  { fontSize: 12, fontWeight: '700', marginBottom: 12, textTransform: 'uppercase', letterSpacing: 0.5 },
-  previewRow:    { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 10 },
-  previewItem:   { alignItems: 'center' },
-  previewLabel:  { fontSize: 10, marginBottom: 2 },
-  previewValue:  { fontSize: 15, fontWeight: '700' },
-  previewModel:  { flexDirection: 'row', alignItems: 'center', gap: 6, paddingTop: 10, borderTopWidth: 1 },
-  previewModelText: { fontSize: 13, flex: 1 },
+  card: {
+    borderRadius: 16,
+    padding: theme.SIZES.spacing16,
+    marginBottom: theme.SIZES.spacing16,
+    borderWidth: 1,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 8,
+    elevation: 2,
+  },
+  sectionHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: theme.SIZES.spacing16,
+    gap: 10,
+  },
+  sectionIconBg: {
+    width: 34,
+    height: 34,
+    borderRadius: 10,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  sectionTitle: {
+    fontSize: 14,
+    fontWeight: '700',
+  },
 
-  errorBox:    { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#FFEBEE', borderRadius: 12, padding: 12, marginTop: 10, borderWidth: 1, borderColor: '#FFCDD2' },
-  errorText:   { color: '#C62828', fontSize: 13, flex: 1 },
+  optionHeaderRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 12,
+  },
+  optionRadio: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    flex: 1,
+  },
+  optionTitle: {
+    fontSize: 14,
+    fontWeight: '700',
+    flex: 1,
+  },
+  optionBadge: {
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 6,
+  },
+  optionBadgeText: {
+    fontSize: 10,
+    fontWeight: '700',
+  },
 
-  infoBox:     { flexDirection: 'row', alignItems: 'flex-start', padding: theme.SIZES.spacing16, borderRadius: theme.SIZES.radius, marginTop: 12, gap: 10 },
-  infoText:    { flex: 1, fontSize: theme.SIZES.sm, lineHeight: 18 },
+  inputGrid: {
+    flexDirection: 'row',
+    gap: 12,
+  },
+  halfWidth: {
+    flex: 1,
+  },
 
-  footer:      { padding: theme.SIZES.spacing16, borderTopWidth: 1 },
+  calcGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 10,
+    marginBottom: 12,
+  },
+  calcBox: {
+    flex: 1,
+    minWidth: '45%',
+    padding: 12,
+    borderRadius: 12,
+    alignItems: 'center',
+  },
+  calcLabel: {
+    fontSize: 11,
+    marginBottom: 4,
+  },
+  calcValue: {
+    fontSize: 18,
+    fontWeight: '700',
+  },
+  calcSub: {
+    fontSize: 9,
+    color: '#888',
+    marginTop: 2,
+  },
+
+  energyBanner: {
+    flexDirection: 'row',
+    borderRadius: 12,
+    padding: 14,
+    borderWidth: 1,
+    alignItems: 'center',
+  },
+  energyItem: {
+    flex: 1,
+    alignItems: 'center',
+  },
+  energyLabel: {
+    fontSize: 11,
+    color: '#1565C0',
+    fontWeight: '600',
+  },
+  energyValue: {
+    fontSize: 16,
+    fontWeight: '800',
+    color: '#0D47A1',
+    marginVertical: 2,
+  },
+  energyFormula: {
+    fontSize: 9,
+    color: '#546E7A',
+  },
+  energyDivider: {
+    width: 1,
+    height: '80%',
+    backgroundColor: '#BBDEFB',
+  },
+
+  modelHeaderCard: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    backgroundColor: '#0B7A3E',
+    borderRadius: 12,
+    padding: 14,
+    marginBottom: 14,
+  },
+  recommendedTag: {
+    fontSize: 9,
+    fontWeight: '800',
+    color: '#A5D6A7',
+    letterSpacing: 1,
+  },
+  modelTitle: {
+    fontSize: 20,
+    fontWeight: '800',
+    color: '#FFFFFF',
+    marginVertical: 2,
+  },
+  modelSub: {
+    fontSize: 11,
+    color: '#E8F5E9',
+  },
+  copBadge: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    alignItems: 'center',
+  },
+  copVal: {
+    fontSize: 14,
+    fontWeight: '800',
+    color: '#0B7A3E',
+  },
+  copTxt: {
+    fontSize: 9,
+    color: '#666',
+  },
+
+  specTable: {
+    borderRadius: 12,
+    overflow: 'hidden',
+  },
+  specRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    paddingVertical: 10,
+    borderBottomWidth: 1,
+    borderBottomColor: '#EEE',
+  },
+  specLabel: {
+    fontSize: 13,
+  },
+  specValue: {
+    fontSize: 13,
+    fontWeight: '600',
+  },
+
+  // Expandable Section
+  expandedContent: {
+    marginTop: 14,
+    paddingTop: 14,
+    borderTopWidth: 1,
+    borderTopColor: '#EEEEEE',
+  },
+  expandHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginBottom: 10,
+  },
+  expandTitle: {
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  detailGrid: {
+    backgroundColor: '#F9FBE7',
+    borderRadius: 12,
+    padding: 12,
+    gap: 8,
+    marginBottom: 12,
+  },
+  detailRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  detailKey: {
+    fontSize: 12,
+    color: '#555555',
+  },
+  detailVal: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: '#222222',
+  },
+  openDetailBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    padding: 12,
+    borderRadius: 10,
+    borderWidth: 1,
+  },
+  openDetailBtnText: {
+    fontSize: 13,
+    fontWeight: '700',
+  },
+
+  errorBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: '#FFEBEE',
+    borderRadius: 12,
+    padding: 12,
+    marginBottom: 16,
+    borderWidth: 1,
+    borderColor: '#FFCDD2',
+  },
+  errorText: { color: '#C62828', fontSize: 13, flex: 1 },
+  footer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    padding: theme.SIZES.spacing16,
+    borderTopWidth: 1,
+  },
+  prevButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderRadius: 12,
+    borderWidth: 1,
+  },
+  prevButtonText: {
+    fontSize: 14,
+    fontWeight: '600',
+  },
+  pdfExportCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    padding: 16,
+    borderRadius: 14,
+    marginTop: 8,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 6,
+    elevation: 3,
+  },
+  pdfExportTitle: {
+    color: '#FFFFFF',
+    fontSize: 14,
+    fontWeight: '700',
+  },
+  pdfExportSub: {
+    color: '#E8F5E9',
+    fontSize: 11,
+    marginTop: 2,
+  },
+  downloadIconBtn: {
+    padding: 6,
+  },
 });

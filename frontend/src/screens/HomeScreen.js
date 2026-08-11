@@ -166,6 +166,9 @@ export default function HomeScreen() {
           </View>
 
           <View style={styles.headerActions}>
+            <TouchableOpacity style={[styles.headerIconBtn, { backgroundColor: colors.surface }]} onPress={() => navigation.navigate('CalculatorTab', { screen: 'DownloadsScreen' })}>
+              <MaterialCommunityIcons name="folder-download-outline" size={22} color={colors.primary} />
+            </TouchableOpacity>
             <TouchableOpacity style={[styles.headerIconBtn, { backgroundColor: colors.surface }]} onPress={() => navigation.navigate('SavedTab')}>
               <MaterialCommunityIcons name="bookmark-outline" size={22} color={colors.text} />
               <View style={styles.activeDotBadge} />

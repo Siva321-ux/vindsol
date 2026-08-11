@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   View,
   TouchableOpacity,
@@ -11,7 +11,7 @@ import { getFocusedRouteNameFromRoute } from '@react-navigation/native';
 
 const GREEN     = '#0B7A3E';
 const GREEN_SHD = '#065A2D';
-const PILL_BG   = 'rgba(255, 255, 255, 0.22)';
+const PILL_BG   = 'rgba(255, 255, 255, 0.28)';
 const ON        = '#FFFFFF';
 const OFF       = 'rgba(255, 255, 255, 0.55)';
 
@@ -32,68 +32,85 @@ const MAIN_TAB_SCREENS = [
   undefined,
 ];
 
-/* ─── Sleek Icon-Only Tab Item (No Words) ─────────────────────────────────── */
-const TabItem = ({ tab, isFocused, onPress }) => {
-  const scaleAnim = useRef(new Animated.Value(isFocused ? 1 : 0.9)).current;
-
-  useEffect(() => {
-    Animated.spring(scaleAnim, {
-      toValue: isFocused ? 1.08 : 0.9,
-      useNativeDriver: true,
-      friction: 6,
-      tension: 100,
-    }).start();
-  }, [isFocused]);
-
-  return (
-    <TouchableOpacity
-      onPress={onPress}
-      activeOpacity={0.75}
-      style={styles.tabItem}
-    >
-      <Animated.View
-        style={[
-          styles.pill,
-          isFocused && styles.pillFocused,
-          { transform: [{ scale: scaleAnim }] },
-        ]}
-      >
-        <MaterialCommunityIcons
-          name={isFocused ? tab.icon : tab.iconOff}
-          size={23}
-          color={isFocused ? ON : OFF}
-        />
-      </Animated.View>
-    </TouchableOpacity>
-  );
-};
-
-/* ─── Floating Oval Capsule Tab Bar ────────────────────────────────────────── */
+/* ─── Floating Oval Capsule Tab Bar with Smooth Sliding Active Pill ──────────────── */
 const CustomTabBar = ({ state, navigation }) => {
   const insets = useSafeAreaInsets();
   const activeRoute = state.routes[state.index];
   const focusedRouteName = getFocusedRouteNameFromRoute(activeRoute);
 
-  // Hide the bottom tab bar completely on sub-screens (e.g. ProductDetail, Payment, Calculators, Settings)
+  const [barWidth, setBarWidth] = useState(0);
+  const slideAnim = useRef(new Animated.Value(state.index)).current;
+
+  // Spring animation when tab index changes
+  useEffect(() => {
+    Animated.spring(slideAnim, {
+      toValue: state.index,
+      friction: 8,
+      tension: 70,
+      useNativeDriver: false,
+    }).start();
+  }, [state.index]);
+
+  // Hide the bottom tab bar on sub-screens (e.g. ProductDetail, Payment, RecommendationDetail, Settings)
   if (focusedRouteName && !MAIN_TAB_SCREENS.includes(focusedRouteName)) {
     return null;
   }
 
+  const tabWidth = barWidth > 0 ? (barWidth - 16) / TABS.length : 0;
+
+  const translateX = slideAnim.interpolate({
+    inputRange: [0, 1, 2, 3, 4],
+    outputRange: [
+      0,
+      tabWidth,
+      tabWidth * 2,
+      tabWidth * 3,
+      tabWidth * 4,
+    ],
+  });
+
   return (
     <View style={[styles.outer, { paddingBottom: Math.max(insets.bottom, 12) }]}>
-      <View style={styles.bar}>
+      <View
+        style={styles.bar}
+        onLayout={(e) => setBarWidth(e.nativeEvent.layout.width)}
+      >
+        {/* Animated Sliding Active Pill Background */}
+        {barWidth > 0 && (
+          <Animated.View
+            style={[
+              styles.slidingPill,
+              {
+                width: tabWidth,
+                transform: [{ translateX }],
+              },
+            ]}
+          >
+            <View style={styles.pillInner} />
+          </Animated.View>
+        )}
+
+        {/* Tab Items Row */}
         {state.routes.map((route, i) => {
           const isFocused = state.index === i;
+          const tab = TABS[i];
+
           return (
-            <TabItem
+            <TouchableOpacity
               key={route.key}
-              tab={TABS[i]}
-              isFocused={isFocused}
               onPress={() => {
                 const e = navigation.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
                 if (!isFocused && !e.defaultPrevented) navigation.navigate(route.name);
               }}
-            />
+              activeOpacity={0.75}
+              style={styles.tabItem}
+            >
+              <MaterialCommunityIcons
+                name={isFocused ? tab.icon : tab.iconOff}
+                size={23}
+                color={isFocused ? ON : OFF}
+              />
+            </TouchableOpacity>
           );
         })}
       </View>
@@ -128,6 +145,26 @@ const styles = StyleSheet.create({
     elevation: 8,
     borderWidth: 1,
     borderColor: 'rgba(255, 255, 255, 0.15)',
+    position: 'relative',
+  },
+
+  slidingPill: {
+    position: 'absolute',
+    top: 6,
+    bottom: 6,
+    left: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+    zIndex: 1,
+  },
+
+  pillInner: {
+    width: 44,
+    height: 42,
+    borderRadius: 21,            // Circular icon active pill
+    backgroundColor: PILL_BG,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.35)',
   },
 
   tabItem: {
@@ -135,19 +172,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     height: '100%',
-  },
-
-  pill: {
-    width: 42,
-    height: 42,
-    borderRadius: 21,            // Circular icon container
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  pillFocused: {
-    backgroundColor: PILL_BG,
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.3)',
+    zIndex: 2,
   },
 });
 

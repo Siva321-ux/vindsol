@@ -1,14 +1,15 @@
 import React from 'react';
 import {
   View, Text, StyleSheet, ScrollView, TouchableOpacity, FlatList,
+  Platform, StatusBar,
 } from 'react-native';
 import { MaterialCommunityIcons, Ionicons } from '@expo/vector-icons';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { COLORS, FONTS, SIZES, SHADOWS } from '../theme/theme';
 import { PRODUCTS, WHY_SELECTED_REASONS, VCHP_GLOBAL_SPECS, VCHP_FEATURES, VCHP_PROTECTIONS } from '../data/mockData';
 import ProductCard from '../components/common/ProductCard';
-
 import { useTheme } from '../context/ThemeContext';
+import { exportCommercialPDF } from '../services/pdfGenerator';
 
 // ─── VCHP model detailed spec card ────────────────────────────────────────────
 const VCHPModelCard = ({ model, label = 'Recommended', onPress }) => {
@@ -16,36 +17,33 @@ const VCHPModelCard = ({ model, label = 'Recommended', onPress }) => {
   if (!model) return null;
   const specs = [
     { icon: 'lightning-bolt',   label: 'Heating Capacity', value: `${model.heatingCapacityKW} kW` },
-    { icon: 'fire',             label: 'BTU',              value: `${model.heatingCapacityBTU.toLocaleString()} BTU/hr` },
+    { icon: 'fire',             label: 'BTU',              value: `${model.heatingCapacityBTU?.toLocaleString() || model.heatingCapacityBTU} BTU/hr` },
     { icon: 'leaf',             label: 'COP',              value: model.cop },
     { icon: 'power-plug',       label: 'Power Input',      value: `${model.powerKW} kW` },
     { icon: 'lightning-bolt-circle', label: 'Current',     value: `${model.currentA} A` },
     { icon: 'cog',              label: 'Compressor',       value: model.compressor },
-    { icon: 'fan',              label: 'Fan',              value: `${model.fan.count}× ${model.fan.powerW}W @ ${model.fan.speedRPM} rpm` },
+    { icon: 'fan',              label: 'Fan',              value: `${model.fan?.count || 1}× ${model.fan?.powerW || 450}W` },
     { icon: 'pipe',             label: 'Pipe Size',        value: model.pipeSize },
-    { icon: 'water-pump',       label: 'Flow Rate',        value: `${model.flowRate} m³/hr` },
-    { icon: 'ruler',            label: 'Dimensions',       value: model.dimensions },
-    { icon: 'weight-kilogram',  label: 'Weight',           value: `${model.weightKG} kg` },
-    { icon: 'water-outline',    label: 'Water Output',     value: `${model.waterOutput.test1_LPH} LPH` },
   ];
 
   return (
-    <TouchableOpacity style={[styles.vchpCard, { backgroundColor: colors.card, borderColor: colors.borderLight, borderWidth: 1 }]} onPress={onPress} activeOpacity={0.88}>
-      {/* Card header */}
+    <TouchableOpacity
+      style={[styles.vchpCard, { backgroundColor: colors.card, borderColor: colors.borderLight, borderWidth: 1 }]}
+      onPress={onPress}
+      activeOpacity={0.88}
+    >
       <View style={styles.vchpHeader}>
-        <View style={[styles.vchpIconWrap, { backgroundColor: colors.primarySurface }]}>
-          <MaterialCommunityIcons name="air-conditioner" size={32} color={colors.primary} />
+        <View style={styles.vchpIconWrap}>
+          <MaterialCommunityIcons name="shield-check" size={32} color={colors.primary} />
         </View>
         <View style={styles.vchpHeaderText}>
-          <Text style={[styles.vchpLabel, { color: colors.primary }]}>{label}</Text>
+          <Text style={[styles.vchpLabel, { color: colors.textSecondary }]}>{label}</Text>
           <Text style={[styles.vchpModel, { color: colors.text }]}>{model.model}</Text>
-          <Text style={[styles.vchpPrice, { color: colors.primary }]}>{model.priceRange}</Text>
+          <Text style={styles.vchpPrice}>Commercial VCHP Air Source</Text>
         </View>
-        {model.badge && (
-          <View style={styles.vchpBadge}>
-            <Text style={styles.vchpBadgeText}>{model.badge}</Text>
-          </View>
-        )}
+        <View style={[styles.vchpBadge, { backgroundColor: colors.primarySurface }]}>
+          <Text style={[styles.vchpBadgeText, { color: colors.primary }]}>{model.heatingCapacityKW} kW</Text>
+        </View>
       </View>
 
       {/* Specs grid */}
@@ -66,14 +64,27 @@ const VCHPModelCard = ({ model, label = 'Recommended', onPress }) => {
 const CalcSummary = ({ result }) => {
   const { colors } = useTheme();
   if (!result) return null;
-  const rows = [
-    { label: 'Volume',      value: `${result.volumeLitres} L/day` },
-    { label: 'Inlet Temp',  value: `${result.inletTemp}°C` },
-    { label: 'Outlet Temp', value: `${result.outletTemp}°C` },
-    { label: 'Temp Rise',   value: `${result.deltaT}°C` },
-    { label: 'Energy/Day',  value: `${result.energyKWh} kWh` },
-    { label: 'Required',    value: `${result.requiredKW} kW` },
-  ];
+
+  const isCommercial = !!(result.totalOccupants || result.flats || result.diversifiedDemand);
+
+  const rows = isCommercial
+    ? [
+        { label: 'Occupants',     value: `${result.totalOccupants?.toLocaleString() || 'N/A'} (${result.flats || 0} flats)` },
+        { label: 'Total Water',   value: `${result.totalWaterRequirement?.toLocaleString() || 'N/A'} L/day` },
+        { label: 'Diversified',   value: `${result.diversifiedDemand?.toLocaleString() || 'N/A'} L/day (${result.diversityFactor || 70}%)` },
+        { label: 'Temp Rise',     value: `${result.coldWaterTemp || 11}°C → ${result.hotWaterTemp || 60}°C (${result.deltaT || 49}°C)` },
+        { label: 'Energy Load',   value: `${result.energyKcalHr?.toLocaleString() || 'N/A'} kcal/hr` },
+        { label: 'Required kW',   value: `${result.requiredKW || 'N/A'} kW` },
+      ]
+    : [
+        { label: 'Volume',      value: result.volumeLitres ? `${result.volumeLitres} L/day` : 'N/A' },
+        { label: 'Inlet Temp',  value: result.inletTemp ? `${result.inletTemp}°C` : 'N/A' },
+        { label: 'Outlet Temp', value: result.outletTemp ? `${result.outletTemp}°C` : 'N/A' },
+        { label: 'Temp Rise',   value: result.deltaT ? `${result.deltaT}°C` : 'N/A' },
+        { label: 'Energy/Day',  value: result.energyKWh ? `${result.energyKWh} kWh` : 'N/A' },
+        { label: 'Required',    value: `${result.requiredKW || 0} kW` },
+      ];
+
   return (
     <View style={[styles.calcSummary, { backgroundColor: colors.primarySurface, borderColor: colors.borderLight, borderWidth: 1 }]}>
       <Text style={[styles.calcSummaryTitle, { color: colors.primary }]}>Calculation Breakdown</Text>
@@ -105,19 +116,28 @@ const ResultScreen = () => {
   const recommendedProducts = PRODUCTS.slice(0, 3);
   const alternativeProducts = PRODUCTS.slice(3, 7);
 
+  const safeTopPadding = Platform.OS === 'ios' ? 44 : (StatusBar.currentHeight || 24) + 8;
+
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
-      {/* Header */}
-      <View style={[styles.header, { backgroundColor: colors.headerBg, borderBottomColor: colors.borderLight }]}>
+      {/* Header with Safe Area Top Padding & Direct Access Downloads Icon */}
+      <View style={[styles.header, { backgroundColor: colors.headerBg, borderBottomColor: colors.borderLight, paddingTop: safeTopPadding }]}>
         <TouchableOpacity style={styles.headerButton} onPress={() => navigation.goBack()}>
           <Ionicons name="arrow-back" size={24} color={colors.text} />
         </TouchableOpacity>
-        <Text style={[styles.headerTitle, { color: colors.text }]}>
+        <Text style={[styles.headerTitle, { color: colors.text, flex: 1 }]} numberOfLines={1}>
           {isCommercial ? 'VCHP Recommendation' : 'Result Screen'}
         </Text>
-        <TouchableOpacity style={styles.headerButton}>
-          <Ionicons name="share-social-outline" size={24} color={colors.text} />
-        </TouchableOpacity>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+          {isCommercial && (
+            <TouchableOpacity style={styles.headerButton} onPress={() => exportCommercialPDF(calcResult)}>
+              <MaterialCommunityIcons name="file-pdf-box" size={26} color={colors.primary} />
+            </TouchableOpacity>
+          )}
+          <TouchableOpacity style={styles.headerButton} onPress={() => navigation.navigate('DownloadsScreen')}>
+            <MaterialCommunityIcons name="folder-download-outline" size={24} color={colors.primary} />
+          </TouchableOpacity>
+        </View>
       </View>
 
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
@@ -139,6 +159,20 @@ const ResultScreen = () => {
         {/* ── COMMERCIAL PATH ── */}
         {isCommercial && (
           <>
+            {/* PDF Report Banner (Aligned with 24px horizontal margin) */}
+            <TouchableOpacity
+              style={[styles.pdfBannerCard, { backgroundColor: '#0B7A3E' }]}
+              activeOpacity={0.88}
+              onPress={() => exportCommercialPDF(calcResult)}
+            >
+              <MaterialCommunityIcons name="file-pdf-box" size={28} color="#FFFFFF" />
+              <View style={{ flex: 1 }}>
+                <Text style={{ color: '#FFFFFF', fontWeight: '700', fontSize: 14 }}>Export PDF Engineering Report</Text>
+                <Text style={{ color: '#E8F5E9', fontSize: 11, marginTop: 2 }}>Download full specification report for {requiredCapacity}</Text>
+              </View>
+              <MaterialCommunityIcons name="download" size={22} color="#FFFFFF" />
+            </TouchableOpacity>
+
             {/* Calculation breakdown */}
             <CalcSummary result={calcResult} />
 
@@ -167,30 +201,30 @@ const ResultScreen = () => {
               </View>
             )}
 
-            {/* Global specs */}
+            {/* Specifications */}
             <View style={styles.sectionContainer}>
-              <Text style={[styles.sectionTitle, { color: colors.text }]}>VCHP Series Specifications</Text>
+              <Text style={styles.sectionTitle}>Technical Specifications</Text>
               <View style={[styles.globalCard, { backgroundColor: colors.card, borderColor: colors.borderLight, borderWidth: 1 }]}>
-                {Object.entries(VCHP_GLOBAL_SPECS)
-                  .filter(([, v]) => typeof v === 'string')
-                  .map(([k, v]) => (
-                    <View key={k} style={[styles.globalRow, { borderBottomColor: colors.borderLight }]}>
-                      <Text style={[styles.globalKey, { color: colors.textSecondary }]}>
-                        {k.replace(/([A-Z])/g, ' $1').replace(/^./, s => s.toUpperCase())}
-                      </Text>
-                      <Text style={[styles.globalVal, { color: colors.text }]}>{v}</Text>
-                    </View>
-                  ))}
+                {Object.entries(VCHP_GLOBAL_SPECS).map(([k, v]) => (
+                  <View key={k} style={[styles.globalRow, { borderBottomColor: colors.borderLight }]}>
+                    <Text style={[styles.globalKey, { color: colors.textSecondary }]}>
+                      {k.replace(/([A-Z])/g, ' $1').replace(/^./, str => str.toUpperCase())}
+                    </Text>
+                    <Text style={[styles.globalVal, { color: colors.text }]}>
+                      {typeof v === 'object' ? JSON.stringify(v) : String(v)}
+                    </Text>
+                  </View>
+                ))}
               </View>
             </View>
 
             {/* Features */}
             <View style={styles.sectionContainer}>
-              <Text style={[styles.sectionTitle, { color: colors.text }]}>Key Features</Text>
+              <Text style={styles.sectionTitle}>Key System Features</Text>
               <View style={[styles.featureCard, { backgroundColor: colors.card, borderColor: colors.borderLight, borderWidth: 1 }]}>
                 {VCHP_FEATURES.map((f, i) => (
                   <View key={i} style={styles.featureRow}>
-                    <MaterialCommunityIcons name="check-circle-outline" size={16} color={colors.primary} />
+                    <MaterialCommunityIcons name="check-circle-outline" size={18} color={colors.primary} />
                     <Text style={[styles.featureText, { color: colors.text }]}>{f}</Text>
                   </View>
                 ))}
@@ -199,11 +233,11 @@ const ResultScreen = () => {
 
             {/* Protections */}
             <View style={styles.sectionContainer}>
-              <Text style={[styles.sectionTitle, { color: colors.text }]}>Safety Protections</Text>
+              <Text style={styles.sectionTitle}>Built-In Protections</Text>
               <View style={[styles.featureCard, { backgroundColor: colors.card, borderColor: colors.borderLight, borderWidth: 1 }]}>
                 {VCHP_PROTECTIONS.map((p, i) => (
                   <View key={i} style={styles.featureRow}>
-                    <MaterialCommunityIcons name="shield-check-outline" size={16} color="#42A5F5" />
+                    <MaterialCommunityIcons name="shield-check-outline" size={18} color="#2e7d32" />
                     <Text style={[styles.featureText, { color: colors.text }]}>{p}</Text>
                   </View>
                 ))}
@@ -212,17 +246,19 @@ const ResultScreen = () => {
           </>
         )}
 
-        {/* ── GENERIC PATH ── */}
+        {/* ── GENERIC / RESIDENTIAL PATH ── */}
         {!isCommercial && (
           <>
+            <CalcSummary result={calcResult} />
+
             <View style={styles.sectionContainer}>
               <View style={styles.sectionHeader}>
-                <Text style={styles.sectionTitle}>Recommended Products</Text>
-                <Text style={styles.itemCountText}>3 Products</Text>
+                <Text style={[styles.sectionTitle, { color: colors.text }]}>Recommended Heat Pumps</Text>
+                <Text style={[styles.itemCountText, { color: colors.textSecondary }]}>{recommendedProducts.length} items</Text>
               </View>
-              <FlatList horizontal showsHorizontalScrollIndicator={false}
-                data={recommendedProducts} keyExtractor={i => i.id}
-                contentContainerStyle={styles.productList}
+
+              <FlatList
+                data={recommendedProducts}
                 renderItem={({ item }) => (
                   <View style={styles.productCardWrapper}>
                     <ProductCard
@@ -231,39 +267,48 @@ const ResultScreen = () => {
                     />
                   </View>
                 )}
-              />
-            </View>
-
-            <View style={styles.sectionContainer}>
-              <Text style={styles.sectionTitle}>Why This Product Is Selected</Text>
-              <FlatList horizontal showsHorizontalScrollIndicator={false}
-                data={WHY_SELECTED_REASONS} keyExtractor={i => i.id.toString()}
-                contentContainerStyle={styles.reasonsList}
-                renderItem={({ item }) => (
-                  <View style={styles.reasonItem}>
-                    <View style={styles.reasonIconContainer}>
-                      <MaterialCommunityIcons name={item.icon} size={24} color={COLORS.primary} />
-                    </View>
-                    <Text style={styles.reasonText} numberOfLines={2}>{item.title}</Text>
-                  </View>
-                )}
+                keyExtractor={(item) => item.id}
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.productList}
               />
             </View>
 
             <View style={styles.sectionContainer}>
               <View style={styles.sectionHeader}>
-                <Text style={styles.sectionTitle}>Alternative Products</Text>
+                <Text style={[styles.sectionTitle, { color: colors.text }]}>Alternative Options</Text>
                 <TouchableOpacity><Text style={styles.viewAllText}>View all</Text></TouchableOpacity>
               </View>
-              <FlatList horizontal showsHorizontalScrollIndicator={false}
-                data={alternativeProducts} keyExtractor={i => i.id}
-                contentContainerStyle={styles.productList}
+
+              <FlatList
+                data={alternativeProducts}
                 renderItem={({ item }) => (
                   <View style={styles.altProductCardWrapper}>
-                    <ProductCard product={item} compact={true} onPress={() => {}} />
+                    <ProductCard
+                      product={item}
+                      onPress={() => navigation.navigate('ProductDetail', { product: item })}
+                    />
                   </View>
                 )}
+                keyExtractor={(item) => item.id}
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.productList}
               />
+            </View>
+
+            <View style={styles.sectionContainer}>
+              <Text style={[styles.sectionTitle, { color: colors.text }]}>Why These Were Selected</Text>
+              <View style={styles.reasonsList}>
+                {WHY_SELECTED_REASONS.map((reason) => (
+                  <View key={reason.id} style={styles.reasonItem}>
+                    <View style={[styles.reasonIconContainer, { backgroundColor: colors.primarySurface }]}>
+                      <MaterialCommunityIcons name={reason.icon} size={28} color={colors.primary} />
+                    </View>
+                    <Text style={[styles.reasonText, { color: colors.textSecondary }]}>{reason.title}</Text>
+                  </View>
+                ))}
+              </View>
             </View>
           </>
         )}
@@ -273,7 +318,7 @@ const ResultScreen = () => {
       <View style={[styles.recalculateBar, { backgroundColor: colors.card, borderTopColor: colors.borderLight }]}>
         <View style={styles.recalculateContent}>
           <View style={[styles.recalculateIconContainer, { backgroundColor: colors.primarySurface }]}>
-            <MaterialCommunityIcons name="calculator-variant-outline" size={24} color={colors.primary} />
+            <MaterialCommunityIcons name="refresh" size={24} color={colors.primary} />
           </View>
           <View style={styles.recalculateTextContainer}>
             <Text style={[styles.recalculateTitle, { color: colors.text }]}>Want to adjust your inputs?</Text>
@@ -297,18 +342,20 @@ const styles = StyleSheet.create({
   headerTitle:  { ...FONTS.semiBold, fontSize: SIZES.lg, color: COLORS.text },
   scrollContent:{ paddingBottom: 120 },
 
-  capacityBanner:   { margin: SIZES.spacing24, backgroundColor: COLORS.primary, borderRadius: SIZES.radiusLg, padding: SIZES.spacing24, ...SHADOWS.medium },
+  capacityBanner:   { marginHorizontal: SIZES.spacing24, marginTop: SIZES.spacing16, marginBottom: SIZES.spacing16, backgroundColor: COLORS.primary, borderRadius: SIZES.radiusLg, padding: SIZES.spacing24, ...SHADOWS.medium },
   capacityHeader:   { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: SIZES.spacing8 },
   capacityLabel:    { ...FONTS.medium, fontSize: SIZES.sm, color: COLORS.primaryLight },
   capacityValue:    { ...FONTS.bold, fontSize: SIZES.hero, color: COLORS.white, marginBottom: SIZES.spacing8 },
   capacitySubtitle: { ...FONTS.regular, fontSize: SIZES.xs, color: COLORS.primaryLight },
+
+  pdfBannerCard:    { flexDirection: 'row', alignItems: 'center', gap: 12, marginHorizontal: SIZES.spacing24, marginBottom: SIZES.spacing16, padding: 14, borderRadius: 14, ...SHADOWS.small },
 
   calcSummary:      { marginHorizontal: SIZES.spacing24, marginBottom: SIZES.spacing24, backgroundColor: '#fff', borderRadius: 16, padding: 16, ...SHADOWS.small },
   calcSummaryTitle: { fontSize: SIZES.sm, ...FONTS.bold, color: COLORS.textSecondary, textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 12 },
   calcGrid:         { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   calcItem:         { width: '30%', alignItems: 'center', backgroundColor: '#F7F8FA', borderRadius: 10, padding: 10, flexGrow: 1 },
   calcLabel:        { fontSize: 10, color: COLORS.textSecondary, marginBottom: 3 },
-  calcValue:        { fontSize: SIZES.sm, ...FONTS.bold, color: COLORS.text },
+  calcValue:        { fontSize: SIZES.sm, ...FONTS.bold, color: COLORS.text, textAlign: 'center' },
 
   sectionContainer: { marginBottom: SIZES.spacing24, paddingHorizontal: SIZES.spacing24 },
   sectionHeader:    { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: SIZES.spacing16 },

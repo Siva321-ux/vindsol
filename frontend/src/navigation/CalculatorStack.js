@@ -10,8 +10,11 @@ import InstallationDetails     from '../screens/InstallationDetails';
 import WaterConditionsScreen   from '../screens/WaterConditionsScreen';
 import ResultScreen            from '../screens/ResultScreen';
 import ProductDetailScreen     from '../screens/ProductDetailScreen';
+import RecommendationDetailScreen from '../screens/RecommendationDetailScreen';
+import DownloadsScreen         from '../screens/DownloadsScreen';
 import PaymentScreen           from '../screens/PaymentScreen';
 import OrderDetailScreen       from '../screens/OrderDetailScreen';
+import NotFoundScreen          from '../screens/NotFoundScreen';
 
 const Stack = createNativeStackNavigator();
 
@@ -26,9 +29,12 @@ const CalculatorStack = () => (
     <Stack.Screen name="InstallationDetails"   component={InstallationDetails} />
     <Stack.Screen name="WaterConditionsScreen" component={WaterConditionsScreen} />
     <Stack.Screen name="ResultScreen"          component={ResultScreen} />
+    <Stack.Screen name="RecommendationDetail"  component={RecommendationDetailScreen} />
+    <Stack.Screen name="DownloadsScreen"       component={DownloadsScreen} />
     <Stack.Screen name="ProductDetail"         component={ProductDetailScreen} />
     <Stack.Screen name="Payment"               component={PaymentScreen} />
     <Stack.Screen name="OrderDetail"           component={OrderDetailScreen} />
+    <Stack.Screen name="NotFound"              component={NotFoundScreen} />
   </Stack.Navigator>
 );
 

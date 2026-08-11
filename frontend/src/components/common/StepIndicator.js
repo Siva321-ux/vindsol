@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, Text, StyleSheet } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import theme from '../../theme/theme';
 import { useTheme } from '../../context/ThemeContext';
@@ -7,7 +7,7 @@ import { useTheme } from '../../context/ThemeContext';
 /**
  * StepIndicator Component — Production Grade Responsive Flexbox (Dark Theme Supported)
  */
-const StepIndicator = ({ steps, currentStep }) => {
+const StepIndicator = ({ steps, currentStep, onStepPress }) => {
   const { colors } = useTheme();
 
   return (
@@ -22,7 +22,11 @@ const StepIndicator = ({ steps, currentStep }) => {
           return (
             <React.Fragment key={index}>
               {/* Step Circle */}
-              <View style={styles.circleWrap}>
+              <TouchableOpacity
+                style={styles.circleWrap}
+                activeOpacity={onStepPress ? 0.7 : 1}
+                onPress={() => onStepPress && onStepPress(index)}
+              >
                 <View
                   style={[
                     styles.circle,
@@ -39,7 +43,7 @@ const StepIndicator = ({ steps, currentStep }) => {
                     </Text>
                   )}
                 </View>
-              </View>
+              </TouchableOpacity>
 
               {/* Connecting Line (if not last step) */}
               {!isLast && (
@@ -59,7 +63,12 @@ const StepIndicator = ({ steps, currentStep }) => {
           const isCompleted = index < currentStep;
 
           return (
-            <View key={index} style={styles.labelWrap}>
+            <TouchableOpacity
+              key={index}
+              style={styles.labelWrap}
+              activeOpacity={onStepPress ? 0.7 : 1}
+              onPress={() => onStepPress && onStepPress(index)}
+            >
               <Text
                 style={[
                   styles.stepLabel,
@@ -73,7 +82,7 @@ const StepIndicator = ({ steps, currentStep }) => {
               >
                 {step}
               </Text>
-            </View>
+            </TouchableOpacity>
           );
         })}
       </View>

@@ -6,18 +6,21 @@ import ResponsiveFrame from './src/components/common/ResponsiveFrame';
 import ErrorBoundary from './src/components/common/ErrorBoundary';
 import { SavedProvider } from './src/context/SavedContext';
 import { ThemeProvider } from './src/context/ThemeContext';
+import { AuthProvider } from './src/context/AuthContext';
 
 export default function App() {
   return (
     <ResponsiveFrame>
       <ErrorBoundary>
         <ThemeProvider>
-          <SavedProvider>
-            <NavigationContainer>
-              <StatusBar style="light" />
-              <TabNavigator />
-            </NavigationContainer>
-          </SavedProvider>
+          <AuthProvider>
+            <SavedProvider>
+              <NavigationContainer>
+                <StatusBar style="light" />
+                <TabNavigator />
+              </NavigationContainer>
+            </SavedProvider>
+          </AuthProvider>
         </ThemeProvider>
       </ErrorBoundary>
     </ResponsiveFrame>

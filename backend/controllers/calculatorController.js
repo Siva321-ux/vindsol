@@ -189,52 +189,154 @@ exports.calculatePool = async (req, res) => {
   }
 };
 
+// ─── Commercial VCHP Seed Models ─────────────────────────────────────────────
+
+const VCHP_COMMERCIAL_MODELS = [
+  { model_name: 'VCHP-1720', heating_capacity_kw: 20, heating_capacity_btu: 68240, rated_heated_water_output_lph: 488, rated_outlet_temp: 55, max_outlet_temp: 60, rated_input_power_kw: 4.5, rated_input_current_a: 9, compressor_type: 'Scroll*1', compressor_brand: 'Emerson Copeland / Danfoss', throttle_type: 'EEV', fan_type: 'Axial Low Noise', fan_direction: 'Vertical', fan_count: 1, fan_input_power_w: 250, fan_speed_rpm: 880, evaporator_fin_type: 'Hydrophilic aluminum', evaporator_tube_type: 'Innergroove tube', heat_exchanger_type: 'Shell tube high efficiency', heat_exchanger_count: 1, controller_type: 'LCD', ambient_temp_range: '-10 to 45', refrigerant_type: 'R407C', water_pipe_size: 'Rc1(DN25)', water_flow_m3h: 4.0, cabinet_material: 'Powder coated steel', unit_size: '855x775x1095', weight_kg: 175 },
+  { model_name: 'VCHP-2124', heating_capacity_kw: 22, heating_capacity_btu: 75064, rated_heated_water_output_lph: 541, rated_outlet_temp: 55, max_outlet_temp: 60, rated_input_power_kw: 5.0, rated_input_current_a: 10, compressor_type: 'Scroll*1', compressor_brand: 'Emerson Copeland / Danfoss', throttle_type: 'EEV', fan_type: 'Axial Low Noise', fan_direction: 'Vertical', fan_count: 1, fan_input_power_w: 250, fan_speed_rpm: 880, evaporator_fin_type: 'Hydrophilic aluminum', evaporator_tube_type: 'Innergroove tube', heat_exchanger_type: 'Shell tube high efficiency', heat_exchanger_count: 1, controller_type: 'LCD', ambient_temp_range: '-10 to 45', refrigerant_type: 'R407C', water_pipe_size: 'Rc1(DN25)', water_flow_m3h: 4.0, cabinet_material: 'Powder coated steel', unit_size: '855x775x1095', weight_kg: 175 },
+  { model_name: 'VCHP-2528', heating_capacity_kw: 27, heating_capacity_btu: 92124, rated_heated_water_output_lph: 648, rated_outlet_temp: 55, max_outlet_temp: 60, rated_input_power_kw: 6.0, rated_input_current_a: 12, compressor_type: 'Scroll*1', compressor_brand: 'Emerson Copeland / Danfoss', throttle_type: 'EEV', fan_type: 'Axial Low Noise', fan_direction: 'Vertical', fan_count: 1, fan_input_power_w: 250, fan_speed_rpm: 880, evaporator_fin_type: 'Hydrophilic aluminum', evaporator_tube_type: 'Innergroove tube', heat_exchanger_type: 'Shell tube high efficiency', heat_exchanger_count: 1, controller_type: 'LCD', ambient_temp_range: '-10 to 45', refrigerant_type: 'R407C', water_pipe_size: 'Rc1(DN25)', water_flow_m3h: 5.0, cabinet_material: 'Powder coated steel', unit_size: '855x775x1095', weight_kg: 210 },
+  { model_name: 'VCHP-3640', heating_capacity_kw: 40, heating_capacity_btu: 136480, rated_heated_water_output_lph: 1000, rated_outlet_temp: 55, max_outlet_temp: 60, rated_input_power_kw: 9.2, rated_input_current_a: 18, compressor_type: 'Scroll*2', compressor_brand: 'Emerson Copeland / Danfoss', throttle_type: 'EEV', fan_type: 'Axial Low Noise', fan_direction: 'Vertical', fan_count: 2, fan_input_power_w: 250, fan_speed_rpm: 880, evaporator_fin_type: 'Hydrophilic aluminum', evaporator_tube_type: 'Innergroove tube', heat_exchanger_type: 'Shell tube high efficiency', heat_exchanger_count: 2, controller_type: 'LCD', ambient_temp_range: '-10 to 45', refrigerant_type: 'R407C', water_pipe_size: 'Rc1-1/2(DN40)', water_flow_m3h: 8.0, cabinet_material: 'Powder coated steel', unit_size: '1400x810x1080', weight_kg: 350 },
+  { model_name: 'VCHP-4247', heating_capacity_kw: 47, heating_capacity_btu: 160364, rated_heated_water_output_lph: 1172, rated_outlet_temp: 55, max_outlet_temp: 60, rated_input_power_kw: 10.8, rated_input_current_a: 21, compressor_type: 'Scroll*2', compressor_brand: 'Emerson Copeland / Danfoss', throttle_type: 'EEV', fan_type: 'Axial Low Noise', fan_direction: 'Vertical', fan_count: 2, fan_input_power_w: 550, fan_speed_rpm: 880, evaporator_fin_type: 'Hydrophilic aluminum', evaporator_tube_type: 'Innergroove tube', heat_exchanger_type: 'Shell tube high efficiency', heat_exchanger_count: 2, controller_type: 'LCD', ambient_temp_range: '-10 to 45', refrigerant_type: 'R407C', water_pipe_size: 'Rc1-1/2(DN40)', water_flow_m3h: 9.5, cabinet_material: 'Powder coated steel', unit_size: '1550x845x1180', weight_kg: 400 },
+  { model_name: 'VCHP-5058', heating_capacity_kw: 58, heating_capacity_btu: 197896, rated_heated_water_output_lph: 1463, rated_outlet_temp: 55, max_outlet_temp: 60, rated_input_power_kw: 13.5, rated_input_current_a: 26.3, compressor_type: 'Scroll*2', compressor_brand: 'Emerson Copeland / Danfoss', throttle_type: 'EEV', fan_type: 'Axial Low Noise', fan_direction: 'Vertical', fan_count: 2, fan_input_power_w: 550, fan_speed_rpm: 910, evaporator_fin_type: 'Hydrophilic aluminum', evaporator_tube_type: 'Innergroove tube', heat_exchanger_type: 'Shell tube high efficiency', heat_exchanger_count: 2, controller_type: 'LCD', ambient_temp_range: '-10 to 45', refrigerant_type: 'R407C', water_pipe_size: 'Rc1-1/2(DN40)', water_flow_m3h: 12.0, cabinet_material: 'Powder coated steel', unit_size: '1550x845x1180', weight_kg: 460 },
+  { model_name: 'VCHP-6068', heating_capacity_kw: 68, heating_capacity_btu: 232016, rated_heated_water_output_lph: 1671, rated_outlet_temp: 55, max_outlet_temp: 60, rated_input_power_kw: 15.2, rated_input_current_a: 31, compressor_type: 'Scroll*2', compressor_brand: 'Emerson Copeland / Danfoss', throttle_type: 'EEV', fan_type: 'Axial Low Noise', fan_direction: 'Vertical', fan_count: 2, fan_input_power_w: 550, fan_speed_rpm: 910, evaporator_fin_type: 'Hydrophilic aluminum', evaporator_tube_type: 'Innergroove tube', heat_exchanger_type: 'Shell tube high efficiency', heat_exchanger_count: 2, controller_type: 'LCD', ambient_temp_range: '-10 to 45', refrigerant_type: 'R407C', water_pipe_size: 'Rc1-1/2(DN40)', water_flow_m3h: 13.2, cabinet_material: 'Powder coated steel', unit_size: '2000x1005x1865', weight_kg: 595 },
+  { model_name: 'VCHP-7076', heating_capacity_kw: 76, heating_capacity_btu: 259312, rated_heated_water_output_lph: 1913, rated_outlet_temp: 55, max_outlet_temp: 60, rated_input_power_kw: 17.7, rated_input_current_a: 34.5, compressor_type: 'Scroll*2', compressor_brand: 'Emerson Copeland / Danfoss', throttle_type: 'EEV', fan_type: 'Axial Low Noise', fan_direction: 'Vertical', fan_count: 2, fan_input_power_w: 750, fan_speed_rpm: 940, evaporator_fin_type: 'Hydrophilic aluminum', evaporator_tube_type: 'Innergroove tube', heat_exchanger_type: 'Shell tube high efficiency', heat_exchanger_count: 2, controller_type: 'LCD', ambient_temp_range: '-10 to 45', refrigerant_type: 'R407C', water_pipe_size: 'Rc2(DN50)', water_flow_m3h: 15.5, cabinet_material: 'Powder coated steel', unit_size: '2000x1005x1865', weight_kg: 730 },
+  { model_name: 'VCHP-8896', heating_capacity_kw: 96, heating_capacity_btu: 327552, rated_heated_water_output_lph: 2417, rated_outlet_temp: 55, max_outlet_temp: 60, rated_input_power_kw: 22.4, rated_input_current_a: 43.6, compressor_type: 'Scroll*2', compressor_brand: 'Emerson Copeland / Danfoss', throttle_type: 'EEV', fan_type: 'Axial Low Noise', fan_direction: 'Vertical', fan_count: 2, fan_input_power_w: 750, fan_speed_rpm: 940, evaporator_fin_type: 'Hydrophilic aluminum', evaporator_tube_type: 'Innergroove tube', heat_exchanger_type: 'Shell tube high efficiency', heat_exchanger_count: 2, controller_type: 'LCD', ambient_temp_range: '-10 to 45', refrigerant_type: 'R407C', water_pipe_size: 'Rc2(DN50)', water_flow_m3h: 19.5, cabinet_material: 'Powder coated steel', unit_size: '2010x1165x2025', weight_kg: 870 },
+  { model_name: 'VCHP-100120', heating_capacity_kw: 115, heating_capacity_btu: 394086, rated_heated_water_output_lph: 2923, rated_outlet_temp: 55, max_outlet_temp: 60, rated_input_power_kw: 26.0, rated_input_current_a: 52, compressor_type: 'Scroll*4', compressor_brand: 'Emerson Copeland / Danfoss', throttle_type: 'EEV', fan_type: 'Axial Low Noise', fan_direction: 'Vertical', fan_count: 3, fan_input_power_w: 550, fan_speed_rpm: 910, evaporator_fin_type: 'Hydrophilic aluminum', evaporator_tube_type: 'Innergroove tube', heat_exchanger_type: 'Shell tube high efficiency', heat_exchanger_count: 4, controller_type: 'LCD', ambient_temp_range: '-10 to 45', refrigerant_type: 'R407C', water_pipe_size: 'Rc2(DN50)', water_flow_m3h: 24.0, cabinet_material: 'Powder coated steel', unit_size: '2315x1165x2035', weight_kg: 1050 },
+  { model_name: 'VCHP-140160', heating_capacity_kw: 150, heating_capacity_btu: 511800, rated_heated_water_output_lph: 3796, rated_outlet_temp: 55, max_outlet_temp: 60, rated_input_power_kw: 34.0, rated_input_current_a: 68, compressor_type: 'Scroll*4', compressor_brand: 'Emerson Copeland / Danfoss', throttle_type: 'EEV', fan_type: 'Axial Low Noise', fan_direction: 'Vertical', fan_count: 4, fan_input_power_w: 750, fan_speed_rpm: 940, evaporator_fin_type: 'Hydrophilic aluminum', evaporator_tube_type: 'Innergroove tube', heat_exchanger_type: 'Shell tube high efficiency', heat_exchanger_count: 4, controller_type: 'LCD', ambient_temp_range: '-10 to 45', refrigerant_type: 'R407C', water_pipe_size: 'Rc2-1/2(DN65)', water_flow_m3h: 30.0, cabinet_material: 'Powder coated steel', unit_size: '2000x2010x1865', weight_kg: 1350 },
+  { model_name: 'VCHP-180200', heating_capacity_kw: 190, heating_capacity_btu: 648280, rated_heated_water_output_lph: 4809, rated_outlet_temp: 55, max_outlet_temp: 60, rated_input_power_kw: 43.0, rated_input_current_a: 86, compressor_type: 'Scroll*4', compressor_brand: 'Emerson Copeland / Danfoss', throttle_type: 'EEV', fan_type: 'Axial Low Noise', fan_direction: 'Vertical', fan_count: 4, fan_input_power_w: 750, fan_speed_rpm: 940, evaporator_fin_type: 'Hydrophilic aluminum', evaporator_tube_type: 'Innergroove tube', heat_exchanger_type: 'Shell tube high efficiency', heat_exchanger_count: 4, controller_type: 'LCD', ambient_temp_range: '-10 to 45', refrigerant_type: 'R407C', water_pipe_size: 'Rc2-1/2(DN65)', water_flow_m3h: 39.0, cabinet_material: 'Powder coated steel', unit_size: '2010x2330x2025', weight_kg: 1500 },
+];
+
 // ─── Commercial Hot Water ─────────────────────────────────────────────────────
 
 /**
  * POST /api/calculator/commercial
  *
- * Formula (same as domestic but at commercial scale with safety factor):
- *   Volume = max(dailyRequirement, numUsers × 50 L/user)
- *   Q      = Volume × Cp × ΔT
- *   P      = Q / (heatingTime × 3600 × COP) × safetyFactor
- *
- * Safety factor = 1.25 for commercial installations.
+ * Implements commercial hot water sizing logic with auto-calculated energy & system recommendations:
+ * Inputs:
+ *  - flats (e.g. 266)
+ *  - occupancyPerFlat (e.g. 2)
+ *  - waterPerPerson (default: 40 L)
+ *  - diversityFactor (70%, 75%, 80%)
+ *  - workingHours (5, 6, 7, 7.5 hrs)
+ *  - coldWaterTemp (°C, default 11)
+ *  - hotWaterTemp (°C, default 60)
  */
 exports.calculateCommercial = async (req, res) => {
   try {
-    const { appType, numUsers, dailyRequirement, tankCapacity, currentTemp, requiredTemp, heatingTime, powerSupply } = req.body;
+    let {
+      flats,
+      occupancyPerFlat,
+      waterPerPerson,
+      diversityFactor,
+      workingHours,
+      coldWaterTemp,
+      hotWaterTemp,
+      numUsers,
+      dailyRequirement,
+      currentTemp,
+      requiredTemp,
+      heatingTime
+    } = req.body;
 
-    if (!currentTemp || !requiredTemp || !heatingTime) {
-      return res.status(400).json({ message: 'currentTemp, requiredTemp, and heatingTime are required' });
+    const numFlats = parseFloat(flats || (numUsers ? 1 : 266));
+    const occupancy = parseFloat(occupancyPerFlat || (numUsers ? numUsers : 2));
+    const litersPerPerson = parseFloat(waterPerPerson || 40);
+    const divFactorPct = parseFloat(diversityFactor || 70);
+    const hours = parseFloat(workingHours || heatingTime || 7.5);
+    const tCold = parseFloat(coldWaterTemp || currentTemp || 11);
+    const tHot = parseFloat(hotWaterTemp || requiredTemp || 60);
+
+    // Section 2: Auto Calculations
+    const totalOccupants = Math.round(numFlats * occupancy);
+    const totalWaterRequirement = Math.round(totalOccupants * litersPerPerson);
+    const diversifiedDemand = Math.round(totalWaterRequirement * (divFactorPct / 100));
+    const tempRise = Math.max(0, tHot - tCold);
+
+    if (tempRise <= 0) {
+      return res.status(400).json({ message: 'Hot water temperature must be greater than cold water temperature' });
+    }
+    if (hours <= 0) {
+      return res.status(400).json({ message: 'Working hours must be greater than 0' });
     }
 
-    // Determine effective volume
-    const userVolume   = numUsers        ? parseFloat(numUsers) * 50   : 0; // 50 L per user
-    const directVolume = dailyRequirement ? parseFloat(dailyRequirement) : 0;
-    const volume = Math.max(userVolume, directVolume, parseFloat(tankCapacity || 0));
+    // Energy Calculations:
+    // Q = m * c * ΔT  (m = mass of water in kg = litres, c = 1 kcal/kg°C)
+    // Energy (kcal/hr) = (diversifiedDemand * tempRise) / workingHours
+    const energyKcalHr = Math.round((diversifiedDemand * tempRise) / hours);
+    // Energy (kW) = kcal/hr / 860
+    const energyKw = parseFloat((energyKcalHr / 860).toFixed(2));
 
-    if (volume <= 0) {
-      return res.status(400).json({ message: 'Provide numUsers or dailyRequirement to determine volume' });
+    // Section 3: Recommendation Logic
+    let targetModel = VCHP_COMMERCIAL_MODELS.find((m) => m.model_name === 'VCHP-5058');
+    if (energyKw <= 25) {
+      targetModel = VCHP_COMMERCIAL_MODELS.find((m) => m.model_name === 'VCHP-2124') || targetModel;
+    } else if (energyKw <= 35) {
+      targetModel = VCHP_COMMERCIAL_MODELS.find((m) => m.model_name === 'VCHP-2528') || targetModel;
+    } else if (energyKw <= 50) {
+      targetModel = VCHP_COMMERCIAL_MODELS.find((m) => m.model_name === 'VCHP-3640') || targetModel;
+    } else if (energyKw > 150) {
+      targetModel = VCHP_COMMERCIAL_MODELS.find((m) => m.model_name === 'VCHP-100120') || targetModel;
     }
 
-    const Cp    = 4.186;
-    const dT    = parseFloat(requiredTemp) - parseFloat(currentTemp);
-    const t     = parseFloat(heatingTime) * 3600;
-    const COP   = 4.5;
-    const SF    = 1.25; // commercial safety factor
+    const unitCapacityKw = targetModel.heating_capacity_kw;
+    const workingUnits = Math.ceil(energyKw / unitCapacityKw);
+    const standbyUnits = 1;
+    const unitsCount = workingUnits + standbyUnits;
+    const configString = `${unitsCount} units (${targetModel.rated_heated_water_output_lph || 1250} LPH, ${workingUnits}W+${standbyUnits}S)`;
 
-    if (dT <= 0) return res.status(400).json({ message: 'requiredTemp must be greater than currentTemp' });
+    const totalOutputKw = unitsCount * unitCapacityKw;
+    const heatPumpInputKw = targetModel.rated_input_power_kw;
+    const totalInputKw = parseFloat((unitsCount * heatPumpInputKw).toFixed(2));
+    const storageTanksCount = unitsCount;
+    const tankCapacityLiters = 5000;
 
-    const Q = volume * Cp * dT;
-    const P = (Q / (t * COP)) * SF;
+    const recommendations = {
+      bestMatch: {
+        name: targetModel.model_name,
+        modelName: targetModel.model_name,
+        heatingCapacityKw: targetModel.heating_capacity_kw,
+        heatingCapacityBtu: targetModel.heating_capacity_btu,
+        ratedHeatedWaterOutputLph: targetModel.rated_heated_water_output_lph,
+        ratedInputPowerKw: targetModel.rated_input_power_kw,
+        ratedInputCurrentA: targetModel.rated_input_current_a,
+        cop: parseFloat((targetModel.heating_capacity_kw / targetModel.rated_input_power_kw).toFixed(2)),
+        specs: targetModel,
+      },
+      systemDesign: {
+        numberHeatPumps: unitsCount,
+        unitsConfig: configString,
+        workingUnits,
+        standbyUnits,
+        totalOutputKw,
+        heatPumpInputKw,
+        totalInputKw,
+        storageTanksCount,
+        tankCapacityLiters,
+      },
+    };
 
-    const products = await findMatchingProducts(P, 'commercial');
-
-    res.status(200).json(buildResult(P, products, {
-      inputs: { appType, volume_L: volume, currentTemp, requiredTemp, heatingTime, powerSupply, safetyFactor: SF },
-      formula: 'P = (m × Cp × ΔT) / (t × COP) × SF',
-    }));
+    res.status(200).json({
+      requiredCapacity: energyKw,
+      unit: 'kW',
+      calculation: {
+        totalOccupants,
+        totalWaterRequirementLiters: totalWaterRequirement,
+        diversifiedDemandLiters: diversifiedDemand,
+        tempRiseC: tempRise,
+        energyKcalHr,
+        requiredHeatingCapacityKw: energyKw,
+      },
+      recommendations,
+      inputs: {
+        flats: numFlats,
+        occupancyPerFlat: occupancy,
+        waterPerPerson: litersPerPerson,
+        diversityFactor: divFactorPct,
+        workingHours: hours,
+        coldWaterTemp: tCold,
+        hotWaterTemp: tHot,
+      },
+    });
   } catch (err) {
     res.status(500).json({ message: 'Calculation failed', error: err.message });
   }

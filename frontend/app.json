@@ -11,7 +11,7 @@
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#FFFFFF",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
@@ -25,6 +25,9 @@
       "eas": {
         "projectId": "92866a18-618c-4fd9-b876-98196e9a80df"
       }
-    }
+    },
+    "plugins": [
+      "expo-sharing"
+    ]
   }
 }

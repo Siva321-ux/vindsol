@@ -6,7 +6,8 @@
  * or the products collection is empty — so the frontend always has data.
  */
 
-const Product = require('../models/Product');
+const mongoose = require('mongoose');
+const Product  = require('../models/Product');
 
 // ─── Inline seed data (mirrors frontend mockData.js) ─────────────────────────
 
@@ -67,29 +68,28 @@ const SEED_PRODUCTS = [
   },
 ];
 
-// ─── Helper ───────────────────────────────────────────────────────────────────
-
-const useSeedFallback = (data) => {
-  // If DB returned nothing, return seed data (filtered the same way)
-  return data || SEED_PRODUCTS;
-};
-
 // ─── GET /api/products ────────────────────────────────────────────────────────
 
 exports.getProducts = async (req, res) => {
   try {
     const { category, search, minCapacity, maxCapacity, refrigerant } = req.query;
 
-    const query = { isActive: { $ne: false } };
-    if (category)    query.category   = category;
-    if (refrigerant) query.refrigerant = refrigerant;
-    if (minCapacity || maxCapacity) {
-      query.capacity = {};
-      if (minCapacity) query.capacity.$gte = parseFloat(minCapacity);
-      if (maxCapacity) query.capacity.$lte = parseFloat(maxCapacity);
+    let products = [];
+    if (mongoose.connection.readyState === 1) {
+      try {
+        const query = { isActive: { $ne: false } };
+        if (category)    query.category   = category;
+        if (refrigerant) query.refrigerant = refrigerant;
+        if (minCapacity || maxCapacity) {
+          query.capacity = {};
+          if (minCapacity) query.capacity.$gte = parseFloat(minCapacity);
+          if (maxCapacity) query.capacity.$lte = parseFloat(maxCapacity);
+        }
+        products = await Product.find(query).sort({ cop: -1 });
+      } catch (_dbErr) {
+        // Fall back to seed data if query fails
+      }
     }
-
-    let products = await Product.find(query).sort({ cop: -1 });
 
     if (!products.length) {
       // Seed fallback — apply same filters
@@ -120,7 +120,15 @@ exports.getProducts = async (req, res) => {
 exports.getProductsByCategory = async (req, res) => {
   try {
     const { category } = req.params;
-    let products = await Product.find({ category, isActive: { $ne: false } }).sort({ cop: -1 });
+    let products = [];
+
+    if (mongoose.connection.readyState === 1) {
+      try {
+        products = await Product.find({ category, isActive: { $ne: false } }).sort({ cop: -1 });
+      } catch (_dbErr) {
+        // Fall back
+      }
+    }
 
     if (!products.length) {
       products = SEED_PRODUCTS.filter((p) => p.category === category);
@@ -136,7 +144,15 @@ exports.getProductsByCategory = async (req, res) => {
 
 exports.getProductById = async (req, res) => {
   try {
-    let product = await Product.findById(req.params.id);
+    let product = null;
+
+    if (mongoose.connection.readyState === 1) {
+      try {
+        product = await Product.findById(req.params.id);
+      } catch (_castErr) {
+        // req.params.id might be a custom seed ID like 'p-001'
+      }
+    }
 
     if (!product) {
       // Try seed fallback
