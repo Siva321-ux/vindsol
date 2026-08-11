@@ -1,40 +1,91 @@
 const mongoose = require('mongoose');
 
+/**
+ * CommercialProduct — VCHP Heat Pump Series
+ * Schema mirrors the VCHP_MODELS array in frontend/src/data/mockData.js
+ */
 const commercialProductSchema = new mongoose.Schema(
   {
-    model_name: {
+    // ── Identity ─────────────────────────────────────────────────────────────
+    id: {
       type: String,
       required: true,
       unique: true,
       trim: true,
     },
-    heating_capacity_kw: { type: Number, required: true },
-    heating_capacity_btu: { type: Number },
-    rated_heated_water_output_lph: { type: Number },
-    rated_outlet_temp: { type: Number, default: 55 },
-    max_outlet_temp: { type: Number, default: 60 },
-    rated_input_power_kw: { type: Number, required: true },
-    rated_input_current_a: { type: Number },
-    compressor_type: { type: String, default: 'Scroll' },
-    compressor_brand: { type: String, default: 'Emerson Copeland / Danfoss' },
-    throttle_type: { type: String, default: 'EEV' },
-    fan_type: { type: String, default: 'Axial Low Noise' },
-    fan_direction: { type: String, default: 'Vertical' },
-    fan_count: { type: Number, default: 1 },
-    fan_input_power_w: { type: Number },
-    fan_speed_rpm: { type: Number },
-    evaporator_fin_type: { type: String, default: 'Hydrophilic aluminum' },
-    evaporator_tube_type: { type: String, default: 'Innergroove tube' },
-    heat_exchanger_type: { type: String, default: 'Shell tube high efficiency' },
-    heat_exchanger_count: { type: Number, default: 1 },
-    controller_type: { type: String, default: 'LCD' },
-    ambient_temp_range: { type: String, default: '-10 to 45' },
-    refrigerant_type: { type: String, default: 'R407C' },
-    water_pipe_size: { type: String },
-    water_flow_m3h: { type: Number },
-    cabinet_material: { type: String, default: 'Powder coated steel' },
-    unit_size: { type: String },
-    weight_kg: { type: Number },
+    model: {
+      type: String,
+      required: true,
+      unique: true,
+      trim: true,
+    },
+
+    // ── Display / Listing ────────────────────────────────────────────────────
+    name: { type: String, trim: true },
+    category: { type: String, default: 'commercial', trim: true },
+    badge: { type: String, default: null },
+    badgeType: { type: String, default: null },
+
+    // ── Heating Capacity ─────────────────────────────────────────────────────
+    heatingCapacityKW: { type: Number, required: true },
+    heatingCapacityBTU: { type: Number },
+
+    // ── Water Output ─────────────────────────────────────────────────────────
+    waterOutput: {
+      test1_LPH: { type: Number },
+      test2_LPH: { type: Number, default: null },
+    },
+    ratedOutletTempC: { type: Number, default: 55 },
+    maxOutletTempC:   { type: Number, default: 60 },
+
+    // ── Electrical ───────────────────────────────────────────────────────────
+    powerKW:  { type: Number, required: true },
+    currentA: { type: Number },
+    cop:      { type: String },                 // stored as string ("4.44")
+
+    // ── Compressor / Fan ─────────────────────────────────────────────────────
+    compressor: { type: String, default: 'Scroll x1' },
+    fan: {
+      count:    { type: Number, default: 1 },
+      powerW:   { type: Number },
+      speedRPM: { type: Number },
+    },
+
+    // ── Heat Exchanger & Plumbing ─────────────────────────────────────────────
+    heatExchangerCount: { type: Number, default: 1 },
+    pipeSize:           { type: String },
+    flowRate:           { type: Number },
+
+    // ── Physical ─────────────────────────────────────────────────────────────
+    dimensions: { type: String },
+    weightKG:   { type: Number },
+
+    // ── Pricing ──────────────────────────────────────────────────────────────
+    priceRange: { type: String },   // e.g. "₹3,20,000 – ₹3,50,000"
+    price:      { type: String },   // single display price (PRODUCTS list)
+
+    // ── Features & Specs (PRODUCTS list) ────────────────────────────────────
+    features:       { type: [String], default: [] },
+    refrigerant:    { type: String, default: 'R407C' },
+    ecoFriendly:    { type: Boolean, default: true },
+    capacityUnit:   { type: String, default: 'kW' },
+    waterOutputLPH: { type: Number },          // alias for waterOutput.test1_LPH
+
+    // ── Defaults inherited from VCHP_GLOBAL_SPECS ────────────────────────────
+    powerSupply:      { type: String, default: '380–415V / 3PH / 50Hz' },
+    compressorBrand:  { type: String, default: 'Emerson Copeland / Danfoss' },
+    throttleType:     { type: String, default: 'Electronic Expansion Valve (EEV)' },
+    fanType:          { type: String, default: 'Low noise high efficiency axial' },
+    fanDirection:     { type: String, default: 'Vertical' },
+    evaporatorFinType:  { type: String, default: 'Hydrophilic aluminium' },
+    evaporatorTubeType: { type: String, default: 'Innergroove tube' },
+    heatExchangerType:  { type: String, default: 'High efficiency tube in shell' },
+    controller:       { type: String, default: 'Intelligent & LCD' },
+    ambientTempRange: { type: String, default: '-10°C to +45°C' },
+    cabinet:          { type: String, default: 'Powder coated steel' },
+
+    // ── Status ───────────────────────────────────────────────────────────────
+    isActive: { type: Boolean, default: true },
   },
   { timestamps: true }
 );

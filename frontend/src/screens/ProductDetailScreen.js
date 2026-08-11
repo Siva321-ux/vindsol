@@ -7,37 +7,58 @@ import {
   ScrollView,
   TouchableOpacity,
   Alert,
-} from 'react-native';
-import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { COLORS, SIZES, FONTS, SHADOWS } from '../theme/theme';
+import { Modal, TextInput } from 'react-native';
+import { useCart } from '../context/CartContext';
 import { useSaved } from '../context/SavedContext';
-import { PRODUCTS, VCHP_GLOBAL_SPECS, VCHP_FEATURES, VCHP_PROTECTIONS } from '../data/mockData';
-
+import { VCHP_GLOBAL_SPECS, VCHP_FEATURES, VCHP_PROTECTIONS } from '../constants/appConstants';
 import { useTheme } from '../context/ThemeContext';
 
 export default function ProductDetailScreen({ route, navigation }) {
   const { colors } = useTheme();
-  const product = route.params?.product || PRODUCTS[0];
+  const product = route.params?.product || { id: 'vchp-1720', name: 'VCHP-1720 Commercial Heat Pump', heatingCapacityKW: 20, cop: '4.44', priceRange: '₹3,20,000 – ₹3,50,000', category: 'commercial' };
   const { isSaved, toggleSave } = useSaved();
+  const { addToCart } = useCart();
 
   const pId = product.id || product.model;
   const saved = isSaved(pId);
 
-  const name       = product.name || product.model;
-  const capacity   = product.capacity ? `${product.capacity} ${product.capacityUnit || 'kW'}` : `${product.heatingCapacityKW} kW`;
-  const cop        = product.cop;
-  const price      = product.price || product.priceRange;
-  const category   = (product.category || 'commercial').toUpperCase();
+  const name        = product.name || product.model;
+  const capacity    = product.capacity ? `${product.capacity} ${product.capacityUnit || 'kW'}` : `${product.heatingCapacityKW} kW`;
+  const cop         = product.cop;
+  const price       = product.price || product.priceRange || '₹3,35,000';
+  const category    = (product.category || 'commercial').toUpperCase();
   const refrigerant = product.refrigerant || VCHP_GLOBAL_SPECS.refrigerant;
 
-  const [cartAdded, setCartAdded] = useState(false);
+  // Quantity Modal State
+  const [modalVisible, setModalVisible] = useState(false);
+  const [quantity, setQuantity]         = useState(1);
 
-  const handleAddToCart = () => {
-    setCartAdded(true);
-    Alert.alert('Added to Cart', `${name} has been added to your cart.`, [
-      { text: 'View Cart', onPress: () => navigation.navigate('SavedTab') },
-      { text: 'Continue Shopping' },
-    ]);
+  // Price calculations
+  const numericPrice = parseInt(String(price).replace(/[^0-9]/g, ''), 10) || 335000;
+  const subtotal     = numericPrice * quantity;
+
+  const handleOpenQtyModal = () => {
+    setQuantity(1);
+    setModalVisible(true);
+  };
+
+  const handleConfirmAddToCart = () => {
+    addToCart(product, quantity);
+    setModalVisible(false);
+
+    Alert.alert(
+      '🛒 Added to Cart!',
+      `Added ${quantity}× ${name} (Total: ₹${subtotal.toLocaleString()}) to your cart.`,
+      [
+        {
+          text: 'View Cart',
+          onPress: () => navigation.navigate('SavedTab'),
+        },
+        {
+          text: 'Continue Shopping',
+        },
+      ]
+    );
   };
 
   const handleBuyNow = () => {
@@ -171,7 +192,7 @@ export default function ProductDetailScreen({ route, navigation }) {
 
       {/* Bottom Sticky Action Bar: Add to Cart + Buy Now */}
       <View style={[styles.bottomBar, { backgroundColor: colors.headerBg, borderTopColor: colors.borderLight }]}>
-        <TouchableOpacity style={[styles.cartBtn, { backgroundColor: colors.primarySurface }]} onPress={handleAddToCart} activeOpacity={0.85}>
+        <TouchableOpacity style={[styles.cartBtn, { backgroundColor: colors.primarySurface }]} onPress={handleOpenQtyModal} activeOpacity={0.85}>
           <MaterialCommunityIcons name="cart-outline" size={20} color={colors.primary} />
           <Text style={[styles.cartBtnText, { color: colors.primary }]}>Add to Cart</Text>
         </TouchableOpacity>
@@ -181,6 +202,84 @@ export default function ProductDetailScreen({ route, navigation }) {
           <MaterialCommunityIcons name="arrow-right" size={18} color="#fff" />
         </TouchableOpacity>
       </View>
+
+      {/* Quantity Selection Modal */}
+      <Modal
+        visible={modalVisible}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setModalVisible(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <TouchableOpacity style={styles.modalBackdrop} onPress={() => setModalVisible(false)} activeOpacity={1} />
+          
+          <View style={[styles.modalSheet, { backgroundColor: colors.card, borderColor: colors.borderLight }]}>
+            <View style={styles.modalHeader}>
+              <Text style={[styles.modalTitle, { color: colors.text }]}>Select Quantity</Text>
+              <TouchableOpacity onPress={() => setModalVisible(false)}>
+                <MaterialCommunityIcons name="close-circle" size={24} color={colors.textLight} />
+              </TouchableOpacity>
+            </View>
+
+            <View style={styles.modalProdInfo}>
+              <View style={[styles.modalProdIconWrap, { backgroundColor: colors.primarySurface }]}>
+                <MaterialCommunityIcons name="air-conditioner" size={32} color={colors.primary} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.modalProdName, { color: colors.text }]}>{name}</Text>
+                <Text style={[styles.modalProdPrice, { color: colors.primary }]}>{price} / unit</Text>
+              </View>
+            </View>
+
+            {/* Quantity Stepper Control */}
+            <View style={styles.qtyControlRow}>
+              <Text style={[styles.qtyLabel, { color: colors.textSecondary }]}>Quantity Units:</Text>
+
+              <View style={[styles.stepperContainer, { backgroundColor: colors.surface, borderColor: colors.borderLight }]}>
+                <TouchableOpacity
+                  style={[styles.stepBtn, { backgroundColor: colors.card }]}
+                  onPress={() => setQuantity((prev) => Math.max(1, prev - 1))}
+                >
+                  <MaterialCommunityIcons name="minus" size={20} color={colors.text} />
+                </TouchableOpacity>
+
+                <TextInput
+                  style={[styles.qtyInput, { color: colors.text }]}
+                  value={String(quantity)}
+                  keyboardType="number-pad"
+                  onChangeText={(val) => {
+                    const parsed = parseInt(val, 10);
+                    setQuantity(isNaN(parsed) || parsed < 1 ? 1 : parsed);
+                  }}
+                />
+
+                <TouchableOpacity
+                  style={[styles.stepBtn, { backgroundColor: colors.card }]}
+                  onPress={() => setQuantity((prev) => prev + 1)}
+                >
+                  <MaterialCommunityIcons name="plus" size={20} color={colors.text} />
+                </TouchableOpacity>
+              </View>
+            </View>
+
+            {/* Subtotal display */}
+            <View style={[styles.subtotalRow, { backgroundColor: colors.primarySurface }]}>
+              <Text style={[styles.subtotalLabel, { color: colors.textSecondary }]}>Subtotal ({quantity} {quantity === 1 ? 'unit' : 'units'})</Text>
+              <Text style={[styles.subtotalVal, { color: colors.primary }]}>₹{subtotal.toLocaleString()}</Text>
+            </View>
+
+            {/* Confirm Add button */}
+            <TouchableOpacity
+              style={[styles.confirmAddBtn, { backgroundColor: colors.primary }]}
+              onPress={handleConfirmAddToCart}
+              activeOpacity={0.88}
+            >
+              <MaterialCommunityIcons name="cart-plus" size={20} color="#FFFFFF" style={{ marginRight: 8 }} />
+              <Text style={styles.confirmAddBtnText}>Confirm & Add to Cart</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
     </SafeAreaView>
   );
 }
@@ -423,5 +522,111 @@ const styles = StyleSheet.create({
     fontSize: SIZES.sm,
     ...FONTS.bold,
     color: '#fff',
+  },
+
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.65)',
+    justifyContent: 'flex-end',
+  },
+  modalBackdrop: {
+    flex: 1,
+  },
+  modalSheet: {
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    padding: 20,
+    borderWidth: 1,
+    gap: 16,
+  },
+  modalHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  modalTitle: {
+    fontSize: SIZES.lg,
+    ...FONTS.bold,
+  },
+  modalProdInfo: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  modalProdIconWrap: {
+    width: 48,
+    height: 48,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  modalProdName: {
+    fontSize: SIZES.base,
+    ...FONTS.bold,
+  },
+  modalProdPrice: {
+    fontSize: SIZES.sm,
+    ...FONTS.semiBold,
+    marginTop: 2,
+  },
+  qtyControlRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingVertical: 4,
+  },
+  qtyLabel: {
+    fontSize: SIZES.sm,
+    ...FONTS.semiBold,
+  },
+  stepperContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderRadius: SIZES.radiusFull,
+    borderWidth: 1,
+    padding: 4,
+  },
+  stepBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  qtyInput: {
+    width: 48,
+    textAlign: 'center',
+    fontSize: SIZES.base,
+    ...FONTS.bold,
+    paddingVertical: 0,
+  },
+  subtotalRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderRadius: SIZES.radiusMd,
+  },
+  subtotalLabel: {
+    fontSize: SIZES.sm,
+    ...FONTS.medium,
+  },
+  subtotalVal: {
+    fontSize: SIZES.lg,
+    ...FONTS.bold,
+  },
+  confirmAddBtn: {
+    flexDirection: 'row',
+    height: 50,
+    borderRadius: SIZES.radiusFull,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 4,
+  },
+  confirmAddBtnText: {
+    color: '#FFFFFF',
+    fontSize: SIZES.base,
+    ...FONTS.bold,
   },
 });

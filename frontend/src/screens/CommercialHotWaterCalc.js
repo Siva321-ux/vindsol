@@ -5,7 +5,7 @@ import {
 } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import theme from '../theme/theme';
-import { calculateCommercialCapacity } from '../data/mockData';
+import { calculateCommercialCapacity } from '../utils/calculator';
 import { FormInput, DropdownSelect, StepIndicator, Button } from '../components';
 import { useTheme } from '../context/ThemeContext';
 import { exportCommercialPDF } from '../services/pdfGenerator';

@@ -7,7 +7,7 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { COLORS, SIZES, FONTS, SHADOWS } from '../theme/theme';
 import { useTheme } from '../context/ThemeContext';
 import { exportCommercialPDF } from '../services/pdfGenerator';
-import { calculateCommercialCapacity } from '../data/mockData';
+import { calculateCommercialCapacity } from '../utils/calculator';
 
 const MOCK_DOWNLOADS = [
   {
@@ -52,14 +52,21 @@ export default function DownloadsScreen({ navigation }) {
   };
 
   const handleDelete = (id) => {
-    Alert.alert('Delete Download', 'Are you sure you want to remove this PDF from your downloads?', [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Delete',
-        style: 'destructive',
-        onPress: () => setDownloads(downloads.filter((d) => d.id !== id)),
-      },
-    ]);
+    if (Platform.OS === 'web') {
+      const confirmed = window.confirm('Are you sure you want to remove this PDF from your downloads?');
+      if (confirmed) {
+        setDownloads((prev) => prev.filter((d) => d.id !== id));
+      }
+    } else {
+      Alert.alert('Delete Download', 'Are you sure you want to remove this PDF from your downloads?', [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Delete',
+          style: 'destructive',
+          onPress: () => setDownloads((prev) => prev.filter((d) => d.id !== id)),
+        },
+      ]);
+    }
   };
 
   const safeTopPadding = Platform.OS === 'ios' ? 44 : (StatusBar.currentHeight || 24) + 8;

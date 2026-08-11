@@ -30,10 +30,12 @@ app.use(express.urlencoded({ extended: true }));
 const productRoutes    = require('./routes/productRoutes');
 const calculatorRoutes = require('./routes/calculatorRoutes');
 const userRoutes       = require('./routes/userRoutes');
+const orderRoutes      = require('./routes/orderRoutes');
 
 app.use('/api/products',   productRoutes);
 app.use('/api/calculator', calculatorRoutes);
 app.use('/api/users',      userRoutes);
+app.use('/api/orders',     orderRoutes);
 
 // ─── Health Check ─────────────────────────────────────────────────────────────
 

@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import theme from '../theme/theme';
-import { INSTALLATION_LOCATIONS } from '../data/mockData';
+import { INSTALLATION_LOCATIONS } from '../constants/appConstants';
 import { FormInput, DropdownSelect, ToggleButton, StepIndicator, Button } from '../components';
 import { useTheme } from '../context/ThemeContext';
 

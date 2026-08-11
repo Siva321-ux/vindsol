@@ -4,16 +4,12 @@ import {
   TouchableOpacity,
   StyleSheet,
   Animated,
+  Platform,
 } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { getFocusedRouteNameFromRoute } from '@react-navigation/native';
-
-const GREEN     = '#0B7A3E';
-const GREEN_SHD = '#065A2D';
-const PILL_BG   = 'rgba(255, 255, 255, 0.28)';
-const ON        = '#FFFFFF';
-const OFF       = 'rgba(255, 255, 255, 0.55)';
+import { useTheme } from '../context/ThemeContext';
 
 const TABS = [
   { label: 'Home',     icon: 'home',               iconOff: 'home-outline' },
@@ -32,9 +28,11 @@ const MAIN_TAB_SCREENS = [
   undefined,
 ];
 
-/* ─── Floating Oval Capsule Tab Bar with Smooth Sliding Active Pill ──────────────── */
+/* ─── Premium Frosted Glassmorphism Floating Tab Bar ──────────────────────── */
 const CustomTabBar = ({ state, navigation }) => {
   const insets = useSafeAreaInsets();
+  const { isDarkMode } = useTheme();
+
   const activeRoute = state.routes[state.index];
   const focusedRouteName = getFocusedRouteNameFromRoute(activeRoute);
 
@@ -45,13 +43,13 @@ const CustomTabBar = ({ state, navigation }) => {
   useEffect(() => {
     Animated.spring(slideAnim, {
       toValue: state.index,
-      friction: 8,
-      tension: 70,
+      friction: 9,
+      tension: 80,
       useNativeDriver: false,
     }).start();
   }, [state.index]);
 
-  // Hide the bottom tab bar on sub-screens (e.g. ProductDetail, Payment, RecommendationDetail, Settings)
+  // Hide the bottom tab bar on sub-screens
   if (focusedRouteName && !MAIN_TAB_SCREENS.includes(focusedRouteName)) {
     return null;
   }
@@ -69,10 +67,40 @@ const CustomTabBar = ({ state, navigation }) => {
     ],
   });
 
+  // True Glassmorphism color palette
+  const glassBg = isDarkMode
+    ? 'rgba(10, 36, 23, 0.68)'        // Translucent deep obsidian emerald
+    : 'rgba(255, 255, 255, 0.65)';    // Translucent frosted white glass
+
+  const glassBorder = isDarkMode
+    ? 'rgba(52, 211, 153, 0.38)'      // Glowing emerald border
+    : 'rgba(16, 185, 129, 0.40)';     // Crisp emerald glass border
+
+  const activePillBg = isDarkMode
+    ? 'rgba(52, 211, 153, 0.25)'      // Translucent emerald lens
+    : 'rgba(16, 185, 129, 0.20)';     // Light translucent green active lens
+
+  const activePillBorder = isDarkMode
+    ? 'rgba(52, 211, 153, 0.70)'
+    : 'rgba(16, 185, 129, 0.65)';
+
+  const iconActiveColor = isDarkMode ? '#34D399' : '#0B7A3E';
+  const iconInactiveColor = isDarkMode ? 'rgba(167, 243, 208, 0.55)' : 'rgba(11, 122, 62, 0.55)';
+
   return (
     <View style={[styles.outer, { paddingBottom: Math.max(insets.bottom, 12) }]}>
       <View
-        style={styles.bar}
+        style={[
+          styles.bar,
+          {
+            backgroundColor: glassBg,
+            borderColor: glassBorder,
+          },
+          Platform.OS === 'web' && {
+            backdropFilter: 'blur(24px) saturate(200%)',
+            WebkitBackdropFilter: 'blur(24px) saturate(200%)',
+          },
+        ]}
         onLayout={(e) => setBarWidth(e.nativeEvent.layout.width)}
       >
         {/* Animated Sliding Active Pill Background */}
@@ -86,7 +114,15 @@ const CustomTabBar = ({ state, navigation }) => {
               },
             ]}
           >
-            <View style={styles.pillInner} />
+            <View
+              style={[
+                styles.pillInner,
+                {
+                  backgroundColor: activePillBg,
+                  borderColor: activePillBorder,
+                },
+              ]}
+            />
           </Animated.View>
         )}
 
@@ -108,7 +144,7 @@ const CustomTabBar = ({ state, navigation }) => {
               <MaterialCommunityIcons
                 name={isFocused ? tab.icon : tab.iconOff}
                 size={23}
-                color={isFocused ? ON : OFF}
+                color={isFocused ? iconActiveColor : iconInactiveColor}
               />
             </TouchableOpacity>
           );
@@ -122,7 +158,7 @@ const CustomTabBar = ({ state, navigation }) => {
 const styles = StyleSheet.create({
   outer: {
     backgroundColor: 'transparent',
-    paddingHorizontal: 24,       // Floating inset from screen edges for true oval capsule shape
+    paddingHorizontal: 24,       // Floating inset from screen edges for true capsule shape
     paddingTop: 6,
     position: 'absolute',
     bottom: 0,
@@ -134,37 +170,35 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-around',
-    backgroundColor: GREEN,
-    borderRadius: 30,             // Perfect full oval capsule curve
-    height: 54,
+    borderRadius: 32,             // Smooth full oval capsule curve
+    height: 56,
     paddingHorizontal: 8,
-    shadowColor: GREEN_SHD,
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.35,
-    shadowRadius: 10,
-    elevation: 8,
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.15)',
+    borderWidth: 1.5,
     position: 'relative',
+    // NO SHADOW
+    shadowOpacity: 0,
+    elevation: 0,
   },
 
   slidingPill: {
     position: 'absolute',
-    top: 6,
-    bottom: 6,
+    top: 0,
+    bottom: 0,
     left: 8,
+    height: '100%',
     alignItems: 'center',
     justifyContent: 'center',
     zIndex: 1,
   },
 
   pillInner: {
-    width: 44,
-    height: 42,
-    borderRadius: 21,            // Circular icon active pill
-    backgroundColor: PILL_BG,
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.35)',
+    width: 40,
+    height: 40,
+    borderRadius: 20,            // Perfectly centered circular active lens
+    borderWidth: 1.5,
+    // NO SHADOW
+    shadowOpacity: 0,
+    elevation: 0,
   },
 
   tabItem: {

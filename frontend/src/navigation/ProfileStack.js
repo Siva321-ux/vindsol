@@ -14,6 +14,7 @@ import AboutVindSolScreen     from '../screens/AboutVindSolScreen';
 import SettingsScreen         from '../screens/SettingsScreen';
 import EditProfileScreen      from '../screens/EditProfileScreen';
 import DownloadsScreen         from '../screens/DownloadsScreen';
+import ProfileSubScreen        from '../screens/ProfileSubScreen';
 
 const Stack = createNativeStackNavigator();
 
@@ -31,7 +32,8 @@ const ProfileStack = () => (
     <Stack.Screen name="HelpSupport"            component={HelpSupportScreen} />
     <Stack.Screen name="AboutVindSol"           component={AboutVindSolScreen} />
     <Stack.Screen name="Settings"               component={SettingsScreen} />
-    <Stack.Screen name="DownloadsScreen"       component={DownloadsScreen} />
+    <Stack.Screen name="DownloadsScreen"        component={DownloadsScreen} />
+    <Stack.Screen name="ProfileSubScreen"       component={ProfileSubScreen} />
   </Stack.Navigator>
 );
 

@@ -21,21 +21,21 @@ export const LIGHT_COLORS = {
 };
 
 export const DARK_COLORS = {
-  background: '#121614',
+  background: '#121714',
   surface: '#1A211D',
-  card: '#1E2622',
-  text: '#E8ECE9',
-  textSecondary: '#9EA8A1',
-  textLight: '#6C7770',
+  card: '#1D2520',
+  text: '#F1F5F2',
+  textSecondary: '#A0ACA4',
+  textLight: '#6E7A72',
   border: '#2A352F',
-  borderLight: '#232D28',
-  primary: '#2E7D32',
-  primaryDark: '#1B5E20',
-  primaryLight: '#1C3325',
-  primarySurface: '#1C3325',
-  error: '#EF5350',
-  headerBg: '#1A211D',
-  inputBg: '#18201B',
+  borderLight: '#25302A',
+  primary: '#34D399',
+  primaryDark: '#059669',
+  primaryLight: '#143826',
+  primarySurface: '#163324',
+  error: '#F87171',
+  headerBg: '#171E1A',
+  inputBg: '#1A231E',
 };
 
 export const ThemeProvider = ({ children }) => {

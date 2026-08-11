@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import theme from '../theme/theme';
-import { PRODUCT_SERIES, REFRIGERANT_OPTIONS } from '../data/mockData';
+import { PRODUCT_SERIES, REFRIGERANT_OPTIONS } from '../constants/appConstants';
 import { ToggleButton, DropdownSelect, StepIndicator, Button, SliderInput } from '../components';
 import { useTheme } from '../context/ThemeContext';
 

@@ -2,7 +2,7 @@ import React from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import theme from '../theme/theme';
-import { CALCULATOR_TYPES } from '../data/mockData';
+import { CALCULATOR_TYPES } from '../constants/appConstants';
 
 import { useTheme } from '../context/ThemeContext';
 

@@ -20,18 +20,23 @@ const ProfileScreen = ({ navigation }) => {
   const { user, isLoggedIn, logout } = useAuth();
 
   const handleLogout = () => {
-    Alert.alert(
-      'Log Out',
-      'Are you sure you want to log out of your VindSol account?',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Log Out',
-          style: 'destructive',
-          onPress: () => logout(),
-        },
-      ]
-    );
+    if (Platform.OS === 'web') {
+      const confirmed = window.confirm('Are you sure you want to log out of your VindSol account?');
+      if (confirmed) logout();
+    } else {
+      Alert.alert(
+        'Log Out',
+        'Are you sure you want to log out of your VindSol account?',
+        [
+          { text: 'Cancel', style: 'cancel' },
+          {
+            text: 'Log Out',
+            style: 'destructive',
+            onPress: () => logout(),
+          },
+        ]
+      );
+    }
   };
 
   const menuItems = [
@@ -88,12 +93,20 @@ const ProfileScreen = ({ navigation }) => {
             </View>
             <Text style={[styles.userName, { color: colors.text }]}>{user.name || 'VindSol User'}</Text>
             <Text style={[styles.userEmail, { color: colors.textSecondary }]}>{user.email || 'user@example.com'}</Text>
+            {user.address ? (
+              <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 4, paddingHorizontal: 12 }}>
+                <MaterialCommunityIcons name="map-marker-outline" size={14} color={colors.primary} style={{ marginRight: 4 }} />
+                <Text style={{ fontSize: SIZES.xs, color: colors.textSecondary, textAlign: 'center' }} numberOfLines={2}>
+                  {user.address}
+                </Text>
+              </View>
+            ) : null}
             <TouchableOpacity
               style={[styles.editButton, { borderColor: colors.primary }]}
               onPress={() => navigation.navigate('EditProfile', { user })}
               activeOpacity={0.8}
             >
-              <Text style={[styles.editButtonText, { color: colors.primary }]}>Edit Profile</Text>
+              <Text style={[styles.editButtonText, { color: colors.primary }]}>Edit Profile & Address</Text>
             </TouchableOpacity>
           </View>
         ) : (

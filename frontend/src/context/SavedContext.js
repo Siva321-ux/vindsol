@@ -1,29 +1,56 @@
+/**
+ * SavedContext
+ *
+ * Manages the user's saved / bookmarked products list.
+ * Automatically syncs with backend API (POST/DELETE /api/users/saved/:productId)
+ * and falls back to local state.
+ */
+
 import React, { createContext, useState, useContext } from 'react';
-import { PRODUCTS, VCHP_MODELS } from '../data/mockData';
+import * as api from '../services/api';
 
 const SavedContext = createContext();
 
-// Default initial saved products
-const INITIAL_SAVED = [PRODUCTS[0], PRODUCTS[1]];
-
 export const SavedProvider = ({ children }) => {
-  const [savedList, setSavedList] = useState(INITIAL_SAVED);
+  const [savedList, setSavedList] = useState([]);
 
-  const isSaved = (productId) => {
-    return savedList.some(item => (item.id || item.model) === productId);
-  };
+  const isSaved = (productId) =>
+    savedList.some((item) => (item.id || item.model) === productId);
 
-  const toggleSave = (product) => {
+  const toggleSave = async (product, token = null) => {
     const pId = product.id || product.model;
-    if (isSaved(pId)) {
-      setSavedList(prev => prev.filter(item => (item.id || item.model) !== pId));
+    const currentlySaved = isSaved(pId);
+
+    if (currentlySaved) {
+      setSavedList((prev) => prev.filter((item) => (item.id || item.model) !== pId));
+      if (token) {
+        try {
+          await api.unsaveProduct(pId, token);
+        } catch (err) {
+          console.warn('[SavedContext] unsaveProduct API error:', err.message);
+        }
+      }
     } else {
-      setSavedList(prev => [product, ...prev]);
+      setSavedList((prev) => [product, ...prev]);
+      if (token) {
+        try {
+          await api.saveProduct(pId, token);
+        } catch (err) {
+          console.warn('[SavedContext] saveProduct API error:', err.message);
+        }
+      }
     }
   };
 
-  const removeSaved = (productId) => {
-    setSavedList(prev => prev.filter(item => (item.id || item.model) !== productId));
+  const removeSaved = async (productId, token = null) => {
+    setSavedList((prev) => prev.filter((item) => (item.id || item.model) !== productId));
+    if (token) {
+      try {
+        await api.unsaveProduct(productId, token);
+      } catch (err) {
+        console.warn('[SavedContext] unsaveProduct API error:', err.message);
+      }
+    }
   };
 
   return (

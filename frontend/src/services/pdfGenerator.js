@@ -1,5 +1,5 @@
 import { Platform } from 'react-native';
-import { VCHP_MODELS, getComprehensiveRecommendations } from '../data/mockData';
+import { VCHP_SERIES_MODELS as VCHP_MODELS, getComprehensiveRecommendations } from '../utils/calculator';
 
 /**
  * Generate PDF Document Viewer HTML Report matching exact VindSol specification layout

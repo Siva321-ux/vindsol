@@ -7,7 +7,7 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { COLORS, FONTS, SIZES, SHADOWS } from '../theme/theme';
 import { useTheme } from '../context/ThemeContext';
 import { exportCommercialPDF } from '../services/pdfGenerator';
-import { VCHP_GLOBAL_SPECS, VCHP_FEATURES, VCHP_PROTECTIONS } from '../data/mockData';
+import { VCHP_GLOBAL_SPECS, VCHP_FEATURES, VCHP_PROTECTIONS } from '../constants/appConstants';
 
 export default function RecommendationDetailScreen({ route, navigation }) {
   const { colors } = useTheme();

@@ -4,7 +4,9 @@ import {
   TouchableOpacity, TextInput, ScrollView,
 } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { useFocusEffect } from '@react-navigation/native';
 import { COLORS, SIZES, FONTS, SHADOWS } from '../theme/theme';
+import * as api from '../services/api';
 
 const FILTERS = ['All', 'Active', 'Completed', 'Cancelled'];
 
@@ -54,10 +56,44 @@ const OrderCard = ({ item, onPress }) => {
 };
 
 export default function MyOrdersScreen({ navigation }) {
-  const [filter, setFilter] = useState('All');
-  const [search, setSearch] = useState('');
+  const [ordersList, setOrdersList] = useState(ORDERS);
+  const [filter, setFilter]         = useState('All');
+  const [search, setSearch]         = useState('');
 
-  const data = ORDERS.filter(o => {
+  useFocusEffect(
+    React.useCallback(() => {
+      let isMounted = true;
+      const fetchOrders = async () => {
+        try {
+          const res = await api.getOrders();
+          if (isMounted && res && res.orders && res.orders.length > 0) {
+            const mapped = res.orders.map(o => ({
+              id: o.orderId || o.id,
+              product: o.product,
+              model: o.model,
+              date: o.date || new Date(o.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }),
+              status: o.status || 'Confirmed & Processing',
+              price: o.price,
+              capacity: o.capacity,
+              category: o.status === 'Delivered' ? 'Completed' : (o.status === 'Cancelled' ? 'Cancelled' : 'Active'),
+              address: o.address,
+              phone: o.phone,
+            }));
+
+            // Combine fetched MongoDB orders with existing sample orders
+            setOrdersList([...mapped, ...ORDERS]);
+          }
+        } catch (err) {
+          console.warn('[MyOrdersScreen] Fetch backend orders warning:', err.message);
+        }
+      };
+
+      fetchOrders();
+      return () => { isMounted = false; };
+    }, [])
+  );
+
+  const data = ordersList.filter(o => {
     const fOk = filter === 'All' || o.category === filter;
     const sOk = !search || o.product.toLowerCase().includes(search.toLowerCase()) || o.id.includes(search);
     return fOk && sOk;

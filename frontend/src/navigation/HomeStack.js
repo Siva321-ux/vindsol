@@ -3,6 +3,7 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import HomeScreen          from '../screens/HomeScreen';
 import ProductDetailScreen from '../screens/ProductDetailScreen';
 import PaymentScreen       from '../screens/PaymentScreen';
+import SuccessScreen       from '../screens/SuccessScreen';
 
 const Stack = createNativeStackNavigator();
 
@@ -12,6 +13,7 @@ const HomeStack = () => {
       <Stack.Screen name="HomeScreen"    component={HomeScreen} />
       <Stack.Screen name="ProductDetail" component={ProductDetailScreen} />
       <Stack.Screen name="Payment"       component={PaymentScreen} />
+      <Stack.Screen name="SuccessScreen" component={SuccessScreen} />
     </Stack.Navigator>
   );
 };

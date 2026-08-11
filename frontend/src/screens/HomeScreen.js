@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -14,9 +14,10 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
 
 import { COLORS, FONTS, SIZES, SHADOWS } from '../theme/theme';
-import { CATEGORIES, PRODUCTS, VCHP_MODELS } from '../data/mockData';
+import { CATEGORIES } from '../constants/appConstants';
+import { VCHP_SERIES_MODELS as VCHP_MODELS } from '../utils/calculator';
+import { getVCHPProducts, getProducts } from '../services/api';
 import { useSaved } from '../context/SavedContext';
-
 import { useTheme } from '../context/ThemeContext';
 
 const { width } = Dimensions.get('window');
@@ -108,6 +109,19 @@ export default function HomeScreen() {
   const { colors } = useTheme();
   const [selectedCat, setSelectedCat] = useState('all');
   const [search, setSearch]           = useState('');
+  const [vchpList, setVchpList]       = useState(VCHP_MODELS);
+  const [allProds, setAllProds]       = useState(VCHP_MODELS);
+
+  useEffect(() => {
+    let cancelled = false;
+    Promise.all([getVCHPProducts(), getProducts()]).then(([vchpData, genData]) => {
+      if (!cancelled) {
+        if (vchpData && vchpData.length > 0) setVchpList(vchpData);
+        if (genData && genData.length > 0) setAllProds(genData);
+      }
+    }).catch(err => console.warn('HomeScreen fetch err:', err));
+    return () => { cancelled = true; };
+  }, []);
 
   // Automatically reset selected category to 'all' whenever returning to HomeScreen
   useFocusEffect(
@@ -117,14 +131,14 @@ export default function HomeScreen() {
   );
 
   // Data sets
-  const domesticProducts = PRODUCTS.filter(p => p.category === 'domestic');
-  const commercialModels = VCHP_MODELS;
-  const poolSolarProducts = PRODUCTS.filter(p => p.category === 'swimming-pool' || p.category === 'solar');
+  const domesticProducts = allProds.filter(p => p.category === 'domestic');
+  const commercialModels = vchpList;
+  const poolSolarProducts = allProds.filter(p => p.category === 'swimming-pool' || p.category === 'solar');
 
   // Combined searchable items for live search on HomeScreen
   const allSearchableItems = [
-    ...PRODUCTS.map(p => ({ ...p, isVchp: false })),
-    ...VCHP_MODELS.map(m => ({ ...m, id: m.id || m.model, name: m.model, isVchp: true })),
+    ...allProds.map(p => ({ ...p, isVchp: false })),
+    ...vchpList.map(m => ({ ...m, id: m.id || m.model, name: m.model, isVchp: true })),
   ];
 
   const searchResults = search.trim()

@@ -3,6 +3,7 @@ const router  = express.Router();
 const { protect } = require('../middleware/auth');
 const {
   getProducts,
+  getVCHPProducts,
   getProductsByCategory,
   getProductById,
   createProduct,
@@ -14,6 +15,11 @@ const {
 // @desc    Get all active products (supports ?category=, ?search=, ?minCapacity=, ?maxCapacity=, ?refrigerant=)
 // @access  Public
 router.get('/', getProducts);
+
+// @route   GET /api/products/vchp
+// @desc    Get all VCHP commercial heat pump models (full spec)
+// @access  Public
+router.get('/vchp', getVCHPProducts);
 
 // @route   GET /api/products/category/:category
 // @desc    Get products by category

@@ -2,51 +2,69 @@ import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import theme from '../../theme/theme';
+import { useTheme } from '../../context/ThemeContext';
 
 /**
- * Badge Component
+ * Badge Component (Dark Mode & Dynamic Theme Supported)
  * @param {Object} props
  * @param {string} props.label - Badge text
  * @param {'bestMatch' | 'premium' | 'value' | 'ecoFriendly'} props.variant - Badge style variant
  * @param {Object} [props.style] - Additional container styles
  */
 const Badge = ({ label, variant, style }) => {
+  const { colors, isDarkMode } = useTheme();
   if (!label) return null;
 
   const getVariantStyles = () => {
     switch (variant) {
       case 'bestMatch':
         return {
-          container: { backgroundColor: theme.COLORS.badgeBestMatchBg },
-          text: { color: theme.COLORS.badgeBestMatch },
+          container: {
+            backgroundColor: isDarkMode ? '#064E3B' : theme.COLORS.badgeBestMatchBg,
+            borderWidth: isDarkMode ? 1 : 0,
+            borderColor: isDarkMode ? '#10B981' : 'transparent',
+          },
+          text: { color: isDarkMode ? '#A7F3D0' : theme.COLORS.badgeBestMatch },
           icon: 'star',
         };
       case 'premium':
         return {
-          container: { backgroundColor: theme.COLORS.badgePremiumBg },
-          text: { color: theme.COLORS.badgePremium },
+          container: {
+            backgroundColor: isDarkMode ? '#312E81' : theme.COLORS.badgePremiumBg,
+            borderWidth: isDarkMode ? 1 : 0,
+            borderColor: isDarkMode ? '#818CF8' : 'transparent',
+          },
+          text: { color: isDarkMode ? '#C7D2FE' : theme.COLORS.badgePremium },
           icon: 'shield-star',
         };
       case 'value':
         return {
-          container: { 
-            backgroundColor: theme.COLORS.white,
+          container: {
+            backgroundColor: colors.surface,
             borderWidth: 1,
-            borderColor: theme.COLORS.primary 
+            borderColor: colors.primary,
           },
-          text: { color: theme.COLORS.primary },
+          text: { color: colors.primary },
           icon: 'tag',
         };
       case 'ecoFriendly':
         return {
-          container: { backgroundColor: theme.COLORS.primarySurface },
-          text: { color: theme.COLORS.primary },
+          container: {
+            backgroundColor: colors.primarySurface,
+            borderWidth: 1,
+            borderColor: colors.primary,
+          },
+          text: { color: colors.primary },
           icon: 'leaf',
         };
       default:
         return {
-          container: { backgroundColor: theme.COLORS.surface },
-          text: { color: theme.COLORS.textSecondary },
+          container: {
+            backgroundColor: colors.surface,
+            borderWidth: 1,
+            borderColor: colors.borderLight,
+          },
+          text: { color: colors.textSecondary },
           icon: null,
         };
     }
@@ -57,11 +75,11 @@ const Badge = ({ label, variant, style }) => {
   return (
     <View style={[styles.badge, container, style]}>
       {icon && (
-        <MaterialCommunityIcons 
-          name={icon} 
-          size={theme.SIZES.iconSm} 
-          color={text.color} 
-          style={styles.icon} 
+        <MaterialCommunityIcons
+          name={icon}
+          size={theme.SIZES.iconSm}
+          color={text.color}
+          style={styles.icon}
         />
       )}
       <Text style={[styles.label, text]}>{label}</Text>

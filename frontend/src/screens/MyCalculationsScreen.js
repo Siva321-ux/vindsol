@@ -4,7 +4,10 @@ import {
   TouchableOpacity, ScrollView,
 } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { useFocusEffect } from '@react-navigation/native';
 import { COLORS, SIZES, FONTS, SHADOWS } from '../theme/theme';
+import { useAuth } from '../context/AuthContext';
+import * as api from '../services/api';
 
 const FILTERS = ['All', 'Residential', 'Commercial', 'Industrial'];
 
@@ -42,7 +45,7 @@ const TYPE_COLOR = {
 };
 
 const CalcCard = ({ item, onPress }) => {
-  const tc = TYPE_COLOR[item.type];
+  const tc = TYPE_COLOR[item.type] || TYPE_COLOR.Commercial;
   return (
     <TouchableOpacity style={styles.card} onPress={() => onPress(item)} activeOpacity={0.85}>
       <View style={styles.cardHeader}>
@@ -58,12 +61,12 @@ const CalcCard = ({ item, onPress }) => {
       <View style={styles.statsRow}>
         <View style={styles.stat}>
           <Text style={styles.statLabel}>Requirement</Text>
-          <Text style={styles.statValue}>{item.inputs.lpd} LPD</Text>
+          <Text style={styles.statValue}>{item.inputs.lpd || 12000} LPD</Text>
         </View>
         <View style={styles.statDivider} />
         <View style={styles.stat}>
           <Text style={styles.statLabel}>Temp Range</Text>
-          <Text style={styles.statValue}>{item.inputs.tempIn}°→{item.inputs.tempOut}°C</Text>
+          <Text style={styles.statValue}>{item.inputs.tempIn || 12}°→{item.inputs.tempOut || 60}°C</Text>
         </View>
         <View style={styles.statDivider} />
         <View style={styles.stat}>
@@ -86,9 +89,41 @@ const CalcCard = ({ item, onPress }) => {
 };
 
 export default function MyCalculationsScreen({ navigation }) {
-  const [filter, setFilter] = useState('All');
+  const { token } = useAuth();
+  const [calcList, setCalcList] = useState(CALCULATIONS);
+  const [filter, setFilter]     = useState('All');
 
-  const data = CALCULATIONS.filter(c => filter === 'All' || c.type === filter);
+  useFocusEffect(
+    React.useCallback(() => {
+      let isMounted = true;
+      const fetchHistory = async () => {
+        if (!token) return;
+        try {
+          const res = await api.getCalculationHistory(token);
+          if (isMounted && Array.isArray(res) && res.length > 0) {
+            const mapped = res.map((c, i) => ({
+              id: `CALC-${100 + i}`,
+              project: `${c.calculatorType?.toUpperCase() || 'CALC'} Sizing`,
+              type: (c.calculatorType === 'commercial' ? 'Commercial' : (c.calculatorType === 'domestic' ? 'Residential' : 'Industrial')),
+              date: new Date(c.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }),
+              inputs: c.inputs || { lpd: 12000, tempIn: 12, tempOut: 60, hours: 8 },
+              capacity: c.result?.requiredCapacity || 58,
+              model: c.recommendedProducts?.[0]?.name || 'VCHP Commercial Series',
+              efficiency: 92,
+            }));
+            setCalcList([...mapped, ...CALCULATIONS]);
+          }
+        } catch (err) {
+          console.warn('[MyCalculationsScreen] History fetch warning:', err.message);
+        }
+      };
+
+      fetchHistory();
+      return () => { isMounted = false; };
+    }, [token])
+  );
+
+  const data = calcList.filter(c => filter === 'All' || c.type === filter);
 
   return (
     <SafeAreaView style={styles.container}>

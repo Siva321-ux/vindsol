@@ -1,432 +1,9 @@
 /**
- * Mock data for VindSol app
- * Products, categories, calculator options, and recommendation data
+ * Calculator Utilities
+ * Sizing algorithm & recommendation generator for VindSol Heat Pumps.
  */
 
-export const CATEGORIES = [
-  { id: 'commercial', label: 'VCHP Commercial Series', icon: 'office-building-outline' },
-  { id: 'domestic', label: 'Domestic', icon: 'home-outline' },
-  { id: 'swimming-pool', label: 'Swimming Pool', icon: 'pool' },
-  { id: 'spa-pool', label: 'Spa Pool', icon: 'hot-tub' },
-  { id: 'solar', label: 'Solar', icon: 'white-balance-sunny' },
-];
-
-export const HERO_PRODUCTS = [
-  {
-    id: 'vchp-5058',
-    name: 'VCHP-5058 Commercial',
-    subtitle: 'VCHP Heat Pump Series',
-    tagline: 'Best Match for Multi-Apartments',
-    description: '58 kW Output, 1,463 LPH rated output, Emerson Copeland/Danfoss Scroll compressor.',
-    cop: '4.3',
-    refrigerant: 'R407C',
-    image: null,
-    category: 'commercial',
-  },
-  {
-    id: 'vchp-3640',
-    name: 'VCHP-3640 Commercial',
-    subtitle: 'VCHP Heat Pump Series',
-    tagline: 'Popular Choice',
-    description: '40 kW Output, 1,000 LPH rated output, Shell & tube exchanger.',
-    cop: '4.35',
-    refrigerant: 'R407C',
-    image: null,
-    category: 'commercial',
-  },
-  {
-    id: 'vchp-100120',
-    name: 'VCHP-100120 Heavy Commercial',
-    subtitle: 'VCHP Heat Pump Series',
-    tagline: 'High Capacity 115 kW',
-    description: '115 kW Output, 2,923 LPH rated output, 4 Scroll compressors.',
-    cop: '4.42',
-    refrigerant: 'R407C',
-    image: null,
-    category: 'commercial',
-  },
-];
-
-export const QUICK_ACTIONS = [
-  {
-    id: 'calculator',
-    title: 'VCHP Calculator',
-    description: 'Size your commercial heat pump system',
-    icon: 'calculator-variant-outline',
-    iconBg: '#E8F5E9',
-    iconColor: '#0B7A3E',
-    route: 'CommercialHotWaterCalc',
-  },
-  {
-    id: 'products',
-    title: 'VCHP Models',
-    description: 'Explore all 12 VCHP series heat pumps',
-    icon: 'cube-outline',
-    iconBg: '#FFF3E0',
-    iconColor: '#FF9800',
-    route: 'ProductsTab',
-  },
-  {
-    id: 'catalogue',
-    title: 'Catalogue',
-    description: 'Download product catalogues',
-    icon: 'file-document-outline',
-    iconBg: '#E3F2FD',
-    iconColor: '#2196F3',
-    route: null,
-  },
-  {
-    id: 'contact',
-    title: 'Contact Dealer',
-    description: 'Connect with your nearest dealer',
-    icon: 'phone-outline',
-    iconBg: '#FCE4EC',
-    iconColor: '#E91E63',
-    route: null,
-  },
-];
-
-export const CALCULATOR_TYPES = [
-  {
-    id: 'commercial',
-    title: 'VCHP Commercial Heat Pump Calculator',
-    description: 'Multi-Apartment & Commercial Hot Water System Sizing (VCHP Series)',
-    icon: 'office-building',
-    color: '#0B7A3E',
-    bgColor: '#E8F5E9',
-    featured: true,
-  },
-  {
-    id: 'domestic',
-    title: 'Domestic Hot Water',
-    description: 'Calculate capacity for domestic hot water systems.',
-    icon: 'water-boiler',
-    color: '#2196F3',
-    bgColor: '#E3F2FD',
-  },
-  {
-    id: 'swimming-pool',
-    title: 'Swimming Pool',
-    description: 'Calculate heating capacity for swimming pools.',
-    icon: 'pool',
-    color: '#009688',
-    bgColor: '#E0F2F1',
-  },
-  {
-    id: 'thermodynamic',
-    title: 'Thermodynamic Solar',
-    description: 'Calculate capacity for solar heating systems.',
-    icon: 'solar-panel',
-    color: '#9C27B0',
-    bgColor: '#F3E5F5',
-  },
-  {
-    id: 'custom',
-    title: 'Custom Capacity Selection',
-    description: 'Manually enter required capacity and find suitable products.',
-    icon: 'lightning-bolt',
-    color: '#F44336',
-    bgColor: '#FFEBEE',
-  },
-];
-
-export const PRODUCTS = [
-  {
-    id: 'vchp-1720',
-    name: 'VCHP-1720 Commercial Heat Pump',
-    model: 'VCHP-1720',
-    capacity: '20.00',
-    capacityUnit: 'kW',
-    cop: '4.44',
-    waterOutputLPH: 488,
-    refrigerant: 'R407C',
-    ecoFriendly: true,
-    badge: 'Compact Commercial',
-    badgeType: 'value',
-    price: '₹3,35,000',
-    category: 'commercial',
-    features: ['20 kW Heating Capacity', '488 LPH Hot Water', 'Emerson Copeland / Danfoss Scroll Compressor', 'Hydrophilic Aluminum Fin', 'EEV Expansion Valve'],
-    image: null,
-  },
-  {
-    id: 'vchp-2124',
-    name: 'VCHP-2124 Commercial Heat Pump',
-    model: 'VCHP-2124',
-    capacity: '22.00',
-    capacityUnit: 'kW',
-    cop: '4.40',
-    waterOutputLPH: 541,
-    refrigerant: 'R407C',
-    ecoFriendly: true,
-    badge: null,
-    badgeType: null,
-    price: '₹3,75,000',
-    category: 'commercial',
-    features: ['22 kW Heating Capacity', '541 LPH Hot Water', 'Scroll Compressor x1', 'EEV Expansion Valve'],
-    image: null,
-  },
-  {
-    id: 'vchp-2528',
-    name: 'VCHP-2528 Commercial Heat Pump',
-    model: 'VCHP-2528',
-    capacity: '27.00',
-    capacityUnit: 'kW',
-    cop: '4.50',
-    waterOutputLPH: 648,
-    refrigerant: 'R407C',
-    ecoFriendly: true,
-    badge: 'Medium Commercial',
-    badgeType: 'value',
-    price: '₹4,30,000',
-    category: 'commercial',
-    features: ['27 kW Heating Capacity', '648 LPH Hot Water', 'Shell Tube High Efficiency Exchanger'],
-    image: null,
-  },
-  {
-    id: 'vchp-3640',
-    name: 'VCHP-3640 Commercial Heat Pump',
-    model: 'VCHP-3640',
-    capacity: '40.00',
-    capacityUnit: 'kW',
-    cop: '4.35',
-    waterOutputLPH: 1000,
-    refrigerant: 'R407C',
-    ecoFriendly: true,
-    badge: 'Popular',
-    badgeType: 'value',
-    price: '₹6,00,000',
-    category: 'commercial',
-    features: ['40 kW Heating Capacity', '1,000 LPH Hot Water Output', 'Dual Scroll Compressors', 'DN40 Water Pipe'],
-    image: null,
-  },
-  {
-    id: 'vchp-4247',
-    name: 'VCHP-4247 Commercial Heat Pump',
-    model: 'VCHP-4247',
-    capacity: '47.00',
-    capacityUnit: 'kW',
-    cop: '4.35',
-    waterOutputLPH: 1172,
-    refrigerant: 'R407C',
-    ecoFriendly: true,
-    badge: null,
-    badgeType: null,
-    price: '₹7,00,000',
-    category: 'commercial',
-    features: ['47 kW Heating Capacity', '1,172 LPH Hot Water', 'Dual Scroll Compressors', 'Axial Low Noise Fan x2'],
-    image: null,
-  },
-  {
-    id: 'vchp-5058',
-    name: 'VCHP-5058 Commercial Heat Pump',
-    model: 'VCHP-5058',
-    capacity: '58.00',
-    capacityUnit: 'kW',
-    cop: '4.30',
-    waterOutputLPH: 1463,
-    refrigerant: 'R407C',
-    ecoFriendly: true,
-    badge: 'Best Match',
-    badgeType: 'bestMatch',
-    price: '₹8,50,000',
-    category: 'commercial',
-    features: ['58 kW Heating Capacity', '1,463 LPH Hot Water Output', 'Ideal for Multi-Apartments & Hotels', 'Dual Scroll Compressors', '13.5 kW Input Power'],
-    image: null,
-  },
-  {
-    id: 'vchp-6068',
-    name: 'VCHP-6068 Commercial Heat Pump',
-    model: 'VCHP-6068',
-    capacity: '68.00',
-    capacityUnit: 'kW',
-    cop: '4.47',
-    waterOutputLPH: 1671,
-    refrigerant: 'R407C',
-    ecoFriendly: true,
-    badge: 'Premium',
-    badgeType: 'premium',
-    price: '₹9,80,000',
-    category: 'commercial',
-    features: ['68 kW Heating Capacity', '1,671 LPH Hot Water Output', 'Powder Coated Steel Cabinet'],
-    image: null,
-  },
-  {
-    id: 'vchp-7076',
-    name: 'VCHP-7076 Commercial Heat Pump',
-    model: 'VCHP-7076',
-    capacity: '76.00',
-    capacityUnit: 'kW',
-    cop: '4.29',
-    waterOutputLPH: 1913,
-    refrigerant: 'R407C',
-    ecoFriendly: true,
-    badge: 'High Capacity',
-    badgeType: 'premium',
-    price: '₹11,50,000',
-    category: 'commercial',
-    features: ['76 kW Heating Capacity', '1,913 LPH Hot Water Output', 'DN50 Pipe Size', 'Dual Scroll Compressors'],
-    image: null,
-  },
-  {
-    id: 'vchp-8896',
-    name: 'VCHP-8896 Commercial Heat Pump',
-    model: 'VCHP-8896',
-    capacity: '96.00',
-    capacityUnit: 'kW',
-    cop: '4.29',
-    waterOutputLPH: 2417,
-    refrigerant: 'R407C',
-    ecoFriendly: true,
-    badge: 'Heavy Commercial',
-    badgeType: 'premium',
-    price: '₹14,80,000',
-    category: 'commercial',
-    features: ['96 kW Heating Capacity', '2,417 LPH Hot Water Output', 'Dual Scroll Compressors', 'DN50 Pipe Size'],
-    image: null,
-  },
-  {
-    id: 'vchp-100120',
-    name: 'VCHP-100120 Commercial Heat Pump',
-    model: 'VCHP-100120',
-    capacity: '115.00',
-    capacityUnit: 'kW',
-    cop: '4.42',
-    waterOutputLPH: 2923,
-    refrigerant: 'R407C',
-    ecoFriendly: true,
-    badge: 'Industrial Grade',
-    badgeType: 'premium',
-    price: '₹17,80,000',
-    category: 'commercial',
-    features: ['115 kW Heating Capacity', '2,923 LPH Hot Water Output', 'Quad Scroll Compressors (x4)', 'Shell Tube Exchanger x4'],
-    image: null,
-  },
-  {
-    id: 'vchp-140160',
-    name: 'VCHP-140160 Commercial Heat Pump',
-    model: 'VCHP-140160',
-    capacity: '150.00',
-    capacityUnit: 'kW',
-    cop: '4.41',
-    waterOutputLPH: 3796,
-    refrigerant: 'R407C',
-    ecoFriendly: true,
-    badge: 'Heavy Industrial',
-    badgeType: 'premium',
-    price: '₹23,00,000',
-    category: 'commercial',
-    features: ['150 kW Heating Capacity', '3,796 LPH Hot Water Output', 'Quad Scroll Compressors (x4)', 'DN65 Water Pipe Size'],
-    image: null,
-  },
-  {
-    id: 'vchp-180200',
-    name: 'VCHP-180200 Commercial Heat Pump',
-    model: 'VCHP-180200',
-    capacity: '190.00',
-    capacityUnit: 'kW',
-    cop: '4.42',
-    waterOutputLPH: 4809,
-    refrigerant: 'R407C',
-    ecoFriendly: true,
-    badge: 'Max Capacity',
-    badgeType: 'premium',
-    price: '₹29,50,000',
-    category: 'commercial',
-    features: ['190 kW Heating Capacity', '4,809 LPH Hot Water Output', 'Quad Scroll Compressors (x4)', 'Axial Fan x4', '1,500 kg Heavy Duty'],
-    image: null,
-  },
-];
-
-export const WHY_SELECTED_REASONS = [
-  { id: 1, title: 'Best Efficiency', icon: 'chart-line' },
-  { id: 2, title: 'Lowest\nOperating Cost', icon: 'currency-usd' },
-  { id: 3, title: 'Correct Heating\nCapacity', icon: 'thermometer-check' },
-  { id: 4, title: 'Lowest Noise\nLevel', icon: 'volume-low' },
-  { id: 5, title: 'Recommended for\nOutdoor Pools', icon: 'pool' },
-];
-
-export const APPLICATION_TYPES = [
-  { label: 'Hotel', value: 'hotel' },
-  { label: 'Hospital', value: 'hospital' },
-  { label: 'Restaurant', value: 'restaurant' },
-  { label: 'Office Building', value: 'office' },
-  { label: 'School', value: 'school' },
-  { label: 'Gym / Spa', value: 'gym' },
-  { label: 'Laundry', value: 'laundry' },
-  { label: 'Other', value: 'other' },
-];
-
-export const INSTALLATION_LOCATIONS = [
-  { label: 'Roof', value: 'roof' },
-  { label: 'Ground', value: 'ground' },
-  { label: 'Wall Mounted', value: 'wall' },
-  { label: 'Basement', value: 'basement' },
-];
-
-export const PRODUCT_SERIES = [
-  { label: 'Any', value: 'any' },
-  { label: 'VS Pro Inverter', value: 'pro-inverter' },
-  { label: 'VS Inverter', value: 'inverter' },
-  { label: 'VS Eco', value: 'eco' },
-  { label: 'VS Commercial', value: 'commercial' },
-];
-
-export const REFRIGERANT_OPTIONS = [
-  { label: 'Any', value: 'any' },
-  { label: 'R32', value: 'r32' },
-  { label: 'R410A', value: 'r410a' },
-  { label: 'R290', value: 'r290' },
-];
-
-// ─── VCHP Commercial Heat Pump Series ─────────────────────────────────────────
-
-export const VCHP_GLOBAL_SPECS = {
-  powerSupply:     '380–415V / 3PH / 50Hz',
-  compressorBrand: 'Emerson Copeland / Danfoss',
-  throttleType:    'Electronic Expansion Valve (EEV)',
-  fanType:         'Low noise high efficiency axial',
-  fanDirection:    'Vertical',
-  evaporator: {
-    finType:  'Hydrophilic aluminium',
-    tubeType: 'Innergroove tube',
-  },
-  heatExchanger: { type: 'High efficiency tube in shell' },
-  controller:       'Intelligent & LCD',
-  ambientTempRange: '-10°C to +45°C',
-  refrigerant:      'R407c',
-  cabinet:          'Powder coated steel',
-};
-
-export const VCHP_FEATURES = [
-  'Tube in shell heat exchanger with inbuilt circulating pump',
-  'Efficient rotary compressor with stable operation',
-  'Saginomya four-way valve for efficient defrosting',
-  'Supports EEV / Thermostatic expansion valve',
-  'Tube-in-tube exchanger for higher efficiency and durability',
-  'Eco-friendly refrigerants: R410A, R407c, R134a',
-  'Anti-vibration compressor rubber feet',
-  '100% factory tested for reliability',
-];
-
-export const VCHP_PROTECTIONS = [
-  'High pressure protection',
-  'Low pressure protection',
-  'Compressor over current protection',
-  'Phase protection (3-phase safety)',
-  'Anti-freezing protection',
-];
-
-export const VCHP_FUNCTIONS = [
-  'Water level indication',
-  'Constant temperature replenishment',
-  'Timed water replenishment',
-  'Timed hot water supply',
-  'Return water cycle setting',
-  'Timer-based start/stop',
-  'Manual solar integration switch',
-];
-
-export const VCHP_MODELS = [
+export const VCHP_SERIES_MODELS = [
   {
     id: 'vchp-1720', model: 'VCHP-1720', heatingCapacityKW: 20, heatingCapacityBTU: 68240,
     waterOutput: { test1_LPH: 488, test2_LPH: 427 }, ratedOutletTempC: 55, maxOutletTempC: 60,
@@ -435,7 +12,7 @@ export const VCHP_MODELS = [
     heatExchangerCount: 1, pipeSize: 'DN25', flowRate: 4.0,
     dimensions: '855 × 775 × 1095 mm', weightKG: 175,
     priceRange: '₹3,20,000 – ₹3,50,000', category: 'commercial',
-    badge: null, badgeType: null,
+    badge: 'Compact Commercial', badgeType: 'value',
   },
   {
     id: 'vchp-2124', model: 'VCHP-2124', heatingCapacityKW: 22, heatingCapacityBTU: 75064,
@@ -455,7 +32,7 @@ export const VCHP_MODELS = [
     heatExchangerCount: 1, pipeSize: 'DN25', flowRate: 5.0,
     dimensions: '855 × 775 × 1095 mm', weightKG: 210,
     priceRange: '₹4,10,000 – ₹4,50,000', category: 'commercial',
-    badge: null, badgeType: null,
+    badge: 'Medium Commercial', badgeType: 'value',
   },
   {
     id: 'vchp-3640', model: 'VCHP-3640', heatingCapacityKW: 40, heatingCapacityBTU: 136480,
@@ -550,7 +127,7 @@ export const VCHP_MODELS = [
 ];
 
 export function getComprehensiveRecommendations(requiredKW, diversifiedDemand = 10000) {
-  const sorted = [...VCHP_MODELS].sort((a, b) => a.heatingCapacityKW - b.heatingCapacityKW);
+  const sorted = [...VCHP_SERIES_MODELS].sort((a, b) => a.heatingCapacityKW - b.heatingCapacityKW);
   const options = [];
 
   // 1. Single Upper Nearest
@@ -621,7 +198,7 @@ export function getComprehensiveRecommendations(requiredKW, diversifiedDemand = 
     });
   }
 
-  // 4. Scalable Compact Array (3-4 smaller units)
+  // 4. Scalable Compact Array
   let compactModel = sorted.find((m) => m.heatingCapacityKW * 3 >= requiredKW) || sorted[0];
   if (!options.some((o) => o.model.id === compactModel.id)) {
     const compWorking = Math.max(1, Math.ceil(requiredKW / compactModel.heatingCapacityKW));
@@ -645,7 +222,7 @@ export function getComprehensiveRecommendations(requiredKW, diversifiedDemand = 
     });
   }
 
-  // 5. Hybrid Mixed Dual-Model Combination (2 Different VCHP Models)
+  // 5. Hybrid Mixed Dual-Model Combination
   let bestHybridPair = null;
   let minOverCapacity = Infinity;
 
@@ -729,7 +306,6 @@ export function calculateCommercialCapacity(params = {}) {
     deltaT,
     energyKcalHr,
     requiredKW,
-    // All Recommendations list
     allRecommendations,
 
     // Legacy support
