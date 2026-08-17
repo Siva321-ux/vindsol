@@ -93,9 +93,11 @@ const StepIndicator = ({ steps, currentStep, onStepPress }) => {
 const styles = StyleSheet.create({
   container: {
     width: '100%',
-    paddingVertical: 12,
+    paddingTop: 16,
+    paddingBottom: 14,
     paddingHorizontal: 4,
-    marginBottom: 8,
+    marginTop: 4,
+    marginBottom: 16,
   },
   stepsRow: {
     flexDirection: 'row',

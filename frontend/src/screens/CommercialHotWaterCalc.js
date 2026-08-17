@@ -6,7 +6,7 @@ import {
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import theme from '../theme/theme';
 import { calculateCommercialCapacity } from '../data/mockData';
-import { FormInput, DropdownSelect, StepIndicator, Button } from '../components';
+import { FormInput, DropdownSelect, StepIndicator, Button, RecommendationReasoningView } from '../components';
 import { useTheme } from '../context/ThemeContext';
 import { exportCommercialPDF } from '../services/pdfGenerator';
 
@@ -265,25 +265,21 @@ export default function CommercialHotWaterCalc({ navigation }) {
                     <View style={[styles.calcBox, { backgroundColor: colors.primarySurface }]}>
                       <Text style={[styles.calcLabel, { color: colors.textSecondary }]}>Total Occupants</Text>
                       <Text style={[styles.calcValue, { color: colors.text }]}>{calcResult.totalOccupants.toLocaleString()}</Text>
-                      <Text style={styles.calcSub}>Flats × Occupancy</Text>
                     </View>
 
                     <View style={[styles.calcBox, { backgroundColor: colors.primarySurface }]}>
                       <Text style={[styles.calcLabel, { color: colors.textSecondary }]}>Total Water</Text>
                       <Text style={[styles.calcValue, { color: colors.text }]}>{calcResult.totalWaterRequirement.toLocaleString()} L</Text>
-                      <Text style={styles.calcSub}>Occupants × 40 L</Text>
                     </View>
 
                     <View style={[styles.calcBox, { backgroundColor: colors.primarySurface }]}>
                       <Text style={[styles.calcLabel, { color: colors.textSecondary }]}>Diversified Demand</Text>
                       <Text style={[styles.calcValue, { color: colors.primary }]}>{calcResult.diversifiedDemand.toLocaleString()} L</Text>
-                      <Text style={styles.calcSub}>Total Water × {calcResult.diversityFactor}%</Text>
                     </View>
 
                     <View style={[styles.calcBox, { backgroundColor: colors.primarySurface }]}>
                       <Text style={[styles.calcLabel, { color: colors.textSecondary }]}>Temp Rise (ΔT)</Text>
                       <Text style={[styles.calcValue, { color: colors.text }]}>{calcResult.deltaT} °C</Text>
-                      <Text style={styles.calcSub}>{coldWaterTemp}°C → {hotWaterTemp}°C</Text>
                     </View>
                   </View>
 
@@ -291,13 +287,11 @@ export default function CommercialHotWaterCalc({ navigation }) {
                     <View style={styles.energyItem}>
                       <Text style={styles.energyLabel}>Energy Required</Text>
                       <Text style={styles.energyValue}>{calcResult.energyKcalHr.toLocaleString()} kcal/hr</Text>
-                      <Text style={styles.energyFormula}>Q = m × c × ΔT / hours</Text>
                     </View>
                     <View style={styles.energyDivider} />
                     <View style={styles.energyItem}>
                       <Text style={styles.energyLabel}>Equivalent Energy</Text>
                       <Text style={[styles.energyValue, { color: '#0B7A3E' }]}>{calcResult.requiredKW} kW</Text>
-                      <Text style={styles.energyFormula}>kcal/hr ÷ 860</Text>
                     </View>
                   </View>
                 </>
@@ -478,17 +472,42 @@ export default function CommercialHotWaterCalc({ navigation }) {
                 );
               })}
 
+              {/* Recommendation Reasoning & Analytics View */}
+              {(() => {
+                const activeOpt = calcResult.allRecommendations?.find(o => o.id === selectedOptionId) || calcResult.allRecommendations?.[0];
+                const activeModelLPH = activeOpt?.model?.waterOutput?.test1_LPH || Math.round((activeOpt?.totalOutputKW * 860) / 40);
+                const activeDailyL = Math.round(activeModelLPH * workingHours * (activeOpt?.workingUnits || 1));
+                return (
+                  <RecommendationReasoningView
+                    requiredKW={calcResult.requiredKW}
+                    installedKW={activeOpt?.totalOutputKW || calcResult.requiredKW}
+                    optionTitle={activeOpt?.title || 'Recommended Configuration'}
+                    badgeText={activeOpt?.badge || 'Best Match'}
+                    copVal={activeOpt?.model?.cop || '4.30'}
+                    calcBreakdown={{
+                      totalKcal: calcResult.energyKcalHr,
+                      totalKWH: calcResult.dailyKWh,
+                      workingHours: workingHours,
+                      requiredWaterLitres: calcResult.diversifiedDemand || calcResult.totalWaterRequirement,
+                      systemWaterLPH: activeModelLPH * (activeOpt?.workingUnits || 1),
+                      systemDailyWaterL: activeDailyL,
+                    }}
+                    type="commercial"
+                  />
+                );
+              })()}
+
               {/* Download PDF Specification Report Button */}
               <TouchableOpacity
-                style={[styles.pdfExportCard, { backgroundColor: '#0B7A3E' }]}
+                style={[styles.pdfExportCard, { backgroundColor: '#059669' }]}
                 activeOpacity={0.88}
                 onPress={() => exportCommercialPDF(calcResult)}
               >
                 <MaterialCommunityIcons name="file-pdf-box" size={28} color="#FFFFFF" />
                 <View style={{ flex: 1 }}>
-                  <Text style={styles.pdfExportTitle}>Download Full Engineering PDF Report</Text>
+                  <Text style={styles.pdfExportTitle}>Generate Engineering Report</Text>
                   <Text style={styles.pdfExportSub}>
-                    Includes all {calcResult.allRecommendations?.length || 5} system options & complete VCHP spec tables for {calcResult.requiredKW} kW
+                    PDF • Datasheet • Recommendation ({calcResult.requiredKW} kW)
                   </Text>
                 </View>
                 <MaterialCommunityIcons name="download" size={22} color="#FFFFFF" />
@@ -522,7 +541,7 @@ export default function CommercialHotWaterCalc({ navigation }) {
                   ? 'View Calculations →'
                   : currentStep === 1
                   ? 'View System Recommendation →'
-                  : `Generate Design Report (${calcResult?.requiredKW || 0} kW)`
+                  : 'Generate Engineering Report'
               }
               onPress={handleNextStep}
             />

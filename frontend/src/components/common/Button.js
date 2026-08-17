@@ -1,19 +1,23 @@
 import React from 'react';
 import { TouchableOpacity, Text, StyleSheet } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import theme from '../../theme/theme';
+import { useTheme } from '../../context/ThemeContext';
 
-/**
- * Production-Grade Responsive Button Component
- */
 const Button = ({ title, onPress, variant = 'primary', icon = 'arrow-right', iconPosition = 'right', style, disabled }) => {
+  const { colors, isDarkMode } = useTheme();
   const isPrimary = variant === 'primary';
+  const buttonBg = isPrimary ? colors.primary : colors.card;
+  const textColor = isPrimary ? '#FFFFFF' : colors.primary;
 
   return (
     <TouchableOpacity
       style={[
         styles.button,
-        isPrimary ? styles.primaryButton : styles.outlineButton,
+        {
+          backgroundColor: buttonBg,
+          borderColor: isPrimary ? 'transparent' : colors.primary,
+          borderWidth: isPrimary ? 0 : 1.5,
+        },
         disabled && styles.disabled,
         style,
       ]}
@@ -25,18 +29,18 @@ const Button = ({ title, onPress, variant = 'primary', icon = 'arrow-right', ico
         <MaterialCommunityIcons
           name={icon}
           size={20}
-          color={isPrimary ? '#FFFFFF' : theme.COLORS.primary}
+          color={textColor}
           style={styles.iconLeft}
         />
       )}
-      <Text style={[styles.text, isPrimary ? styles.primaryText : styles.outlineText]}>
+      <Text style={[styles.text, { color: textColor }]}>
         {title}
       </Text>
       {icon && iconPosition === 'right' && (
         <MaterialCommunityIcons
           name={icon}
           size={20}
-          color={isPrimary ? '#FFFFFF' : theme.COLORS.primary}
+          color={textColor}
           style={styles.iconRight}
         />
       )}
@@ -51,36 +55,18 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     minHeight: 52,
-    borderRadius: 16,
+    borderRadius: 20,
     paddingHorizontal: 20,
     paddingVertical: 14,
-  },
-  primaryButton: {
-    backgroundColor: theme.COLORS.primary,
-    shadowColor: theme.COLORS.primary,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.25,
-    shadowRadius: 6,
-    elevation: 4,
-  },
-  outlineButton: {
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1.5,
-    borderColor: theme.COLORS.primary,
+    elevation: 3,
   },
   disabled: {
     opacity: 0.5,
   },
   text: {
-    fontSize: 16,
+    fontSize: 15,
     fontWeight: '700',
     textAlign: 'center',
-  },
-  primaryText: {
-    color: '#FFFFFF',
-  },
-  outlineText: {
-    color: theme.COLORS.primary,
   },
   iconLeft: {
     marginRight: 8,

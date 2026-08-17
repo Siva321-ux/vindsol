@@ -7,34 +7,38 @@ import {
   ScrollView,
   TouchableOpacity,
   Alert,
+  Dimensions,
+  Image,
 } from 'react-native';
-import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { MaterialCommunityIcons, Feather } from '@expo/vector-icons';
 import { COLORS, SIZES, FONTS, SHADOWS } from '../theme/theme';
 import { useSaved } from '../context/SavedContext';
-import { PRODUCTS, VCHP_GLOBAL_SPECS, VCHP_FEATURES, VCHP_PROTECTIONS } from '../data/mockData';
-
+import { PRODUCTS, VCHP_GLOBAL_SPECS, PRODUCT_DOCUMENTS } from '../data/mockData';
 import { useTheme } from '../context/ThemeContext';
 
+const { width } = Dimensions.get('window');
+
 export default function ProductDetailScreen({ route, navigation }) {
-  const { colors } = useTheme();
+  const { colors, isDarkMode } = useTheme();
   const product = route.params?.product || PRODUCTS[0];
   const { isSaved, toggleSave } = useSaved();
 
   const pId = product.id || product.model;
   const saved = isSaved(pId);
 
-  const name       = product.name || product.model;
-  const capacity   = product.capacity ? `${product.capacity} ${product.capacityUnit || 'kW'}` : `${product.heatingCapacityKW} kW`;
-  const cop        = product.cop;
-  const price      = product.price || product.priceRange;
-  const category   = (product.category || 'commercial').toUpperCase();
-  const refrigerant = product.refrigerant || VCHP_GLOBAL_SPECS.refrigerant;
+  const name        = product.name || product.model;
+  const capacity    = product.capacity ? `${product.capacity} ${product.capacityUnit || 'kW'}` : `${product.heatingCapacityKW || '15'} kW`;
+  const cop         = product.cop || '4.8';
+  const price       = product.price || product.priceRange || '₹2,85,000';
+  const category    = (product.category || 'commercial').toUpperCase();
+  const refrigerant = product.refrigerant || VCHP_GLOBAL_SPECS.refrigerant || 'R32';
 
+  const [activeImageIndex, setActiveImageIndex] = useState(0);
   const [cartAdded, setCartAdded] = useState(false);
 
   const handleAddToCart = () => {
     setCartAdded(true);
-    Alert.alert('Added to Cart', `${name} has been added to your cart.`, [
+    Alert.alert('Added to Cart', `${name} has been added to your equipment cart.`, [
       { text: 'View Cart', onPress: () => navigation.navigate('SavedTab') },
       { text: 'Continue Shopping' },
     ]);
@@ -44,97 +48,286 @@ export default function ProductDetailScreen({ route, navigation }) {
     navigation.navigate('Payment', { product });
   };
 
+  const handleGetQuote = () => {
+    Alert.alert('Request Official Quote', `A VindSol energy consultant will generate an official quotation for ${name} within 2 hours.`);
+  };
+
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
       {/* Top Navigation Bar */}
-      <View style={[styles.header, { backgroundColor: colors.headerBg, borderBottomColor: colors.borderLight }]}>
-        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.headerBtn}>
-          <MaterialCommunityIcons name="arrow-left" size={24} color={colors.text} />
+      <View style={[styles.header, { backgroundColor: colors.card, borderBottomColor: colors.borderLight }]}>
+        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.headerBtn} activeOpacity={0.7}>
+          <Feather name="arrow-left" size={22} color={colors.text} />
         </TouchableOpacity>
         <Text style={[styles.headerTitle, { color: colors.text }]} numberOfLines={1}>{name}</Text>
-        <TouchableOpacity onPress={() => toggleSave(product)} style={styles.headerBtn}>
+        <TouchableOpacity onPress={() => toggleSave(product)} style={styles.headerBtn} activeOpacity={0.7}>
           <MaterialCommunityIcons
             name={saved ? 'bookmark' : 'bookmark-outline'}
-            size={24}
+            size={22}
             color={saved ? colors.primary : colors.text}
           />
         </TouchableOpacity>
       </View>
 
       <ScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
-        {/* Product Image Hero Showcase */}
-        <View style={[styles.heroSection, { backgroundColor: colors.card, borderColor: colors.borderLight, borderWidth: 1 }]}>
+        {/* Dominant Product Image Showcase (2x Larger Image) */}
+        <View style={[styles.heroSection, { backgroundColor: colors.card, borderColor: colors.borderLight }]}>
           <View style={styles.heroBadgeRow}>
-            <View style={[styles.catBadge, { backgroundColor: colors.primarySurface }]}>
-              <Text style={[styles.catBadgeText, { color: colors.primary }]}>{category}</Text>
+            <View style={[styles.badgePill, { backgroundColor: 'rgba(0, 208, 132, 0.15)' }]}>
+              <MaterialCommunityIcons name="lightning-bolt" size={12} color="#00D084" />
+              <Text style={styles.badgePillText}>{refrigerant} HIGH COP</Text>
             </View>
-            {product.badge ? (
-              <View style={styles.highlightBadge}>
-                <Text style={styles.highlightBadgeText}>{product.badge}</Text>
-              </View>
-            ) : null}
+            <View style={[styles.badgePill, { backgroundColor: isDarkMode ? '#121C17' : '#F4F7F5' }]}>
+              <Text style={[styles.badgePillText, { color: colors.textSecondary }]}>{category}</Text>
+            </View>
           </View>
 
-          <View style={[styles.imageWrap, { backgroundColor: colors.primarySurface }]}>
-            <Text style={[styles.watermark, { color: colors.primary }]}>VINDSOL</Text>
-            <MaterialCommunityIcons name="air-conditioner" size={88} color={colors.primary} />
+          {/* 2x Larger Product Image */}
+          <View style={[styles.imageWrap, { backgroundColor: isDarkMode ? '#121C17' : '#F7FAF8' }]}>
+            {product.image ? (
+              <Image source={product.image} style={styles.detailProductImg} resizeMode="contain" />
+            ) : (
+              <MaterialCommunityIcons name="air-conditioner" size={96} color={colors.primary} />
+            )}
           </View>
-        </View>
 
-        {/* Header Information Card */}
-        <View style={[styles.infoCard, { backgroundColor: colors.card, borderColor: colors.borderLight, borderWidth: 1 }]}>
-          <Text style={[styles.productTitle, { color: colors.text }]}>{name}</Text>
-          <Text style={[styles.productPrice, { color: colors.primary }]}>{price}</Text>
-
-          {/* Quick Metrics */}
-          <View style={[styles.metricsRow, { backgroundColor: colors.surface }]}>
-            <View style={styles.metricItem}>
-              <MaterialCommunityIcons name="lightning-bolt" size={20} color={colors.primary} />
-              <Text style={[styles.metricVal, { color: colors.text }]}>{capacity}</Text>
-              <Text style={[styles.metricSub, { color: colors.textSecondary }]}>Capacity</Text>
-            </View>
-            <View style={[styles.metricDivider, { backgroundColor: colors.borderLight }]} />
-            <View style={styles.metricItem}>
-              <MaterialCommunityIcons name="leaf" size={20} color="#4CAF50" />
-              <Text style={[styles.metricVal, { color: colors.text }]}>COP {cop}</Text>
-              <Text style={[styles.metricSub, { color: colors.textSecondary }]}>Efficiency</Text>
-            </View>
-            <View style={[styles.metricDivider, { backgroundColor: colors.borderLight }]} />
-            <View style={styles.metricItem}>
-              <MaterialCommunityIcons name="molecule" size={20} color="#42A5F5" />
-              <Text style={[styles.metricVal, { color: colors.text }]}>{refrigerant}</Text>
-              <Text style={[styles.metricSub, { color: colors.textSecondary }]}>Refrigerant</Text>
-            </View>
+          {/* Gallery Pagination Dots */}
+          <View style={styles.galleryDotsRow}>
+            {[0, 1, 2].map((dot) => (
+              <TouchableOpacity
+                key={dot}
+                onPress={() => setActiveImageIndex(dot)}
+                style={[
+                  styles.galleryDot,
+                  { backgroundColor: activeImageIndex === dot ? colors.primary : colors.borderLight },
+                ]}
+              />
+            ))}
           </View>
         </View>
 
-        {/* Technical Description */}
-        <View style={[styles.sectionCard, { backgroundColor: colors.card, borderColor: colors.borderLight, borderWidth: 1 }]}>
-          <Text style={[styles.sectionTitle, { color: colors.text }]}>Technical Overview</Text>
-          <Text style={[styles.descriptionText, { color: colors.textSecondary }]}>
-            The {name} is a high-performance, eco-friendly heat pump engineered for max energy output and minimal operating cost.
-            Equipped with Emerson Copeland / Danfoss scroll compression and high-efficiency tube-in-shell heat exchanger technology,
-            it delivers constant hot water output up to 60°C across ambient temperatures ranging from -10°C to +45°C.
+        {/* Title, Subtitle, Pricing & Rating Header Card */}
+        <View style={[styles.titleCard, { backgroundColor: colors.card, borderColor: colors.borderLight }]}>
+          <View style={styles.ratingRow}>
+            <View style={styles.starsGroup}>
+              {[1, 2, 3, 4, 5].map((star) => (
+                <MaterialCommunityIcons key={star} name="star" size={15} color="#FFB800" />
+              ))}
+            </View>
+            <Text style={[styles.ratingText, { color: colors.textSecondary }]}>4.9 (120+ Verified Installations)</Text>
+          </View>
+
+          <Text style={[styles.productMainTitle, { color: colors.text }]}>{name}</Text>
+          <Text style={[styles.productSubtitle, { color: colors.textSecondary }]}>
+            High-Efficiency Air-to-Water Monobloc Heat Pump • Series 2026
           </Text>
+
+          <View style={styles.priceRow}>
+            <View>
+              <Text style={[styles.priceLabel, { color: colors.textSecondary }]}>Starting From</Text>
+              <Text style={[styles.priceValue, { color: isDarkMode ? '#00D084' : '#085F45' }]}>{price}</Text>
+            </View>
+
+            <TouchableOpacity style={[styles.quoteBtn, { borderColor: colors.primary }]} onPress={handleGetQuote} activeOpacity={0.8}>
+              <MaterialCommunityIcons name="file-document-outline" size={16} color={colors.primary} />
+              <Text style={[styles.quoteBtnText, { color: colors.primary }]}>Get Official Quote</Text>
+            </TouchableOpacity>
+          </View>
         </View>
 
-        {/* Technical Specifications Table */}
-        <View style={[styles.sectionCard, { backgroundColor: colors.card, borderColor: colors.borderLight, borderWidth: 1 }]}>
-          <Text style={[styles.sectionTitle, { color: colors.text }]}>Technical Specifications</Text>
-          <View style={[styles.specsTable, { borderColor: colors.borderLight }]}>
+        {/* Business Outcome & ROI Metrics Card */}
+        <View style={[styles.roiCard, { backgroundColor: '#062C21', borderColor: '#0E523E' }]}>
+          <Text style={styles.roiHeaderTitle}>ESTIMATED FINANCIAL & ECOLOGICAL OUTCOMES</Text>
+          <View style={styles.roiGrid}>
+            <View style={styles.roiCol}>
+              <Text style={styles.roiVal}>Up to 75%</Text>
+              <Text style={styles.roiLab}>Energy Savings</Text>
+            </View>
+            <View style={styles.roiDivider} />
+            <View style={styles.roiCol}>
+              <Text style={styles.roiVal}>2.8 Years</Text>
+              <Text style={styles.roiLab}>Est. Financial ROI</Text>
+            </View>
+            <View style={styles.roiDivider} />
+            <View style={styles.roiCol}>
+              <Text style={styles.roiVal}>75%</Text>
+              <Text style={styles.roiLab}>CO₂ Reduction</Text>
+            </View>
+          </View>
+        </View>
+
+        {/* 2x2 Key Specs Grid */}
+        <Text style={[styles.sectionLabel, { color: colors.textSecondary }]}>CORE SYSTEM SPECS</Text>
+        <View style={styles.grid2x2Specs}>
+          <View style={[styles.specBox, { backgroundColor: colors.card, borderColor: colors.borderLight }]}>
+            <MaterialCommunityIcons name="thermometer-high" size={20} color={colors.primary} style={{ marginBottom: 6 }} />
+            <Text style={[styles.specBoxVal, { color: colors.text }]}>55°C</Text>
+            <Text style={[styles.specBoxSub, { color: colors.textSecondary }]}>MAX OUTPUT TEMP</Text>
+          </View>
+
+          <View style={[styles.specBox, { backgroundColor: colors.card, borderColor: colors.borderLight }]}>
+            <MaterialCommunityIcons name="cube-outline" size={20} color={colors.primary} style={{ marginBottom: 6 }} />
+            <Text style={[styles.specBoxVal, { color: colors.text }]}>Monobloc</Text>
+            <Text style={[styles.specBoxSub, { color: colors.textSecondary }]}>SYSTEM FORMAT</Text>
+          </View>
+
+          <View style={[styles.specBox, { backgroundColor: colors.card, borderColor: colors.borderLight }]}>
+            <MaterialCommunityIcons name="pipe" size={20} color={colors.primary} style={{ marginBottom: 6 }} />
+            <Text style={[styles.specBoxVal, { color: colors.text }]}>Copper</Text>
+            <Text style={[styles.specBoxSub, { color: colors.textSecondary }]}>TUBE-IN-SHELL</Text>
+          </View>
+
+          <View style={[styles.specBox, { backgroundColor: colors.card, borderColor: colors.borderLight }]}>
+            <MaterialCommunityIcons name="clock-outline" size={20} color={colors.primary} style={{ marginBottom: 6 }} />
+            <Text style={[styles.specBoxVal, { color: colors.text }]}>24h / 365d</Text>
+            <Text style={[styles.specBoxSub, { color: colors.textSecondary }]}>CONTINUOUS OPERATION</Text>
+          </View>
+        </View>
+
+        {/* OVERVIEW Section */}
+        <View style={styles.sectionWrap}>
+          <Text style={[styles.sectionLabel, { color: colors.textSecondary }]}>OVERVIEW</Text>
+          <View style={[styles.cardContainer, { backgroundColor: colors.card, borderColor: colors.borderLight }]}>
+            <Text style={[styles.overviewText, { color: colors.textSecondary }]}>
+              The VindSol Pro Heat Pump is engineered for industrial and large-scale residential hot water heating. Delivering a high COP seasonal performance factor of up to 4.8, it operates continuously in ambient temperatures ranging from -10°C to +45°C without auxiliary electrical boosters.
+            </Text>
+          </View>
+        </View>
+
+        {/* Key Advantages Grid */}
+        <View style={styles.sectionWrap}>
+          <Text style={[styles.sectionLabel, { color: colors.textSecondary }]}>KEY ADVANTAGES</Text>
+          <View style={styles.advantagesGrid}>
+            <View style={[styles.advantageCard, { backgroundColor: colors.card, borderColor: colors.borderLight }]}>
+              <View style={[styles.advantageIcon, { backgroundColor: colors.primarySurface }]}>
+                <MaterialCommunityIcons name="leaf" size={22} color={colors.primary} />
+              </View>
+              <Text style={[styles.advantageTitle, { color: colors.text }]}>Low Carbon Footprint</Text>
+              <Text style={[styles.advantageSub, { color: colors.textSecondary }]}>75% CO₂ Emission Reduction</Text>
+            </View>
+
+            <View style={[styles.advantageCard, { backgroundColor: colors.card, borderColor: colors.borderLight }]}>
+              <View style={[styles.advantageIcon, { backgroundColor: colors.primarySurface }]}>
+                <MaterialCommunityIcons name="water-boiler" size={22} color={colors.primary} />
+              </View>
+              <Text style={[styles.advantageTitle, { color: colors.text }]}>24h Hot Water Supply</Text>
+              <Text style={[styles.advantageSub, { color: colors.textSecondary }]}>Continuous Day & Night Operation</Text>
+            </View>
+          </View>
+        </View>
+
+        {/* "Best For" Applicability Section */}
+        <View style={styles.sectionWrap}>
+          <Text style={[styles.sectionLabel, { color: colors.textSecondary }]}>BEST FOR APPLICABILITY</Text>
+          <View style={[styles.cardContainer, { backgroundColor: colors.card, borderColor: colors.borderLight }]}>
+            <View style={styles.bestForGrid}>
+              <View style={styles.bestForItem}>
+                <MaterialCommunityIcons name="check-circle" size={16} color="#00A86B" />
+                <Text style={[styles.bestForText, { color: colors.text }]}>Hotels & Hospitality</Text>
+              </View>
+              <View style={styles.bestForItem}>
+                <MaterialCommunityIcons name="check-circle" size={16} color="#00A86B" />
+                <Text style={[styles.bestForText, { color: colors.text }]}>Hospitals & Healthcare</Text>
+              </View>
+              <View style={styles.bestForItem}>
+                <MaterialCommunityIcons name="check-circle" size={16} color="#00A86B" />
+                <Text style={[styles.bestForText, { color: colors.text }]}>Residential Apartments</Text>
+              </View>
+              <View style={styles.bestForItem}>
+                <MaterialCommunityIcons name="check-circle" size={16} color="#00A86B" />
+                <Text style={[styles.bestForText, { color: colors.text }]}>Industrial Process Heating</Text>
+              </View>
+            </View>
+          </View>
+        </View>
+
+        {/* Technical Documentation & PDF System */}
+        <View style={styles.sectionWrap}>
+          <Text style={[styles.sectionLabel, { color: colors.textSecondary }]}>TECHNICAL DOCUMENTATION</Text>
+          <View style={styles.docsList}>
+            {(PRODUCT_DOCUMENTS[pId] || [
+              { id: `ds-${pId}`, title: `${name} Technical Datasheet`, category: 'Datasheet', fileSize: '1.5 MB', format: 'PDF' },
+              { id: `mn-${pId}`, title: `${name} Installation & User Guide`, category: 'User Guide', fileSize: '2.8 MB', format: 'PDF' },
+              { id: `br-${pId}`, title: 'VindSol Master Commercial Brochure', category: 'Brochure', fileSize: '4.2 MB', format: 'PDF' },
+            ]).map((doc) => (
+              <View key={doc.id} style={[styles.docCard, { backgroundColor: colors.card, borderColor: colors.borderLight }]}>
+                <View style={[styles.docIconWrap, { backgroundColor: colors.primarySurface }]}>
+                  <MaterialCommunityIcons name="file-pdf-box" size={26} color={colors.primary} />
+                </View>
+                <View style={styles.docInfo}>
+                  <Text style={[styles.docTitle, { color: colors.text }]} numberOfLines={1}>{doc.title}</Text>
+                  <View style={styles.docBadgeRow}>
+                    <View style={styles.pdfFormatBadge}>
+                      <Text style={styles.pdfFormatText}>PDF • {doc.fileSize}</Text>
+                    </View>
+                    <Text style={[styles.docMeta, { color: colors.textSecondary }]}>{doc.category}</Text>
+                  </View>
+                </View>
+
+                <View style={styles.docActions}>
+                  <TouchableOpacity
+                    style={[styles.docBtn, { backgroundColor: colors.primarySurface }]}
+                    onPress={() => Alert.alert('View Document', `Opening ${doc.title}...`)}
+                  >
+                    <MaterialCommunityIcons name="eye-outline" size={18} color={colors.primary} />
+                  </TouchableOpacity>
+
+                  <TouchableOpacity
+                    style={[styles.docBtn, { backgroundColor: colors.primarySurface }]}
+                    onPress={() => Alert.alert('Download Complete', `${doc.title} saved to your device.`)}
+                  >
+                    <MaterialCommunityIcons name="download-outline" size={18} color={colors.primary} />
+                  </TouchableOpacity>
+                </View>
+              </View>
+            ))}
+          </View>
+        </View>
+
+        {/* Grouped Full Specifications Table */}
+        <View style={styles.sectionWrap}>
+          <Text style={[styles.sectionLabel, { color: colors.textSecondary }]}>FULL TECHNICAL SPECIFICATIONS</Text>
+          <View style={[styles.specsTable, { borderColor: colors.borderLight, backgroundColor: colors.card }]}>
+            {/* Group 1: Performance */}
+            <View style={[styles.tableGroupHeader, { backgroundColor: isDarkMode ? '#121C17' : '#F4F7F5' }]}>
+              <Text style={[styles.tableGroupTitle, { color: colors.primary }]}>PERFORMANCE</Text>
+            </View>
             {[
               { label: 'Heating Capacity', val: capacity },
-              { label: 'COP Efficiency', val: `${cop} (Up to 75% Energy Saving)` },
-              { label: 'Power Supply', val: VCHP_GLOBAL_SPECS.powerSupply },
-              { label: 'Compressor Type', val: product.compressor || VCHP_GLOBAL_SPECS.compressorBrand },
-              { label: 'Heat Exchanger', val: VCHP_GLOBAL_SPECS.heatExchanger.type },
-              { label: 'Expansion Valve', val: VCHP_GLOBAL_SPECS.throttleType },
-              { label: 'Ambient Temp Range', val: VCHP_GLOBAL_SPECS.ambientTempRange },
-              { label: 'Cabinet Material', val: VCHP_GLOBAL_SPECS.cabinet },
-              { label: 'Pipe Size', val: product.pipeSize || 'DN25 / DN40 Standard' },
-              { label: 'Noise Level', val: '≤ 48–52 dB (Low Noise Axial Fan)' },
+              { label: 'COP Efficiency', val: `${cop} (Up to 75% Savings)` },
+              { label: 'Max Hot Water Temp', val: '55°C (Optional 75°C High Temp)' },
+            ].map((spec) => (
+              <View key={spec.label} style={[styles.tableRow, { borderBottomColor: colors.borderLight }]}>
+                <Text style={[styles.tableLabel, { color: colors.textSecondary }]}>{spec.label}</Text>
+                <Text style={[styles.tableVal, { color: colors.text }]}>{spec.val}</Text>
+              </View>
+            ))}
+
+            {/* Group 2: Construction & Refrigerant */}
+            <View style={[styles.tableGroupHeader, { backgroundColor: isDarkMode ? '#121C17' : '#F4F7F5' }]}>
+              <Text style={[styles.tableGroupTitle, { color: colors.primary }]}>CONSTRUCTION & REFRIGERANT</Text>
+            </View>
+            {[
+              { label: 'Compressor Brand', val: product.compressor || 'Copeland / Danfoss / Panasonic' },
+              { label: 'Heat Exchanger', val: 'Tube-in-Shell High Efficiency Copper' },
+              { label: 'Refrigerant Type', val: `${refrigerant} Eco Refrigerant` },
+            ].map((spec) => (
+              <View key={spec.label} style={[styles.tableRow, { borderBottomColor: colors.borderLight }]}>
+                <Text style={[styles.tableLabel, { color: colors.textSecondary }]}>{spec.label}</Text>
+                <Text style={[styles.tableVal, { color: colors.text }]}>{spec.val}</Text>
+              </View>
+            ))}
+
+            {/* Group 3: Environment & Operating */}
+            <View style={[styles.tableGroupHeader, { backgroundColor: isDarkMode ? '#121C17' : '#F4F7F5' }]}>
+              <Text style={[styles.tableGroupTitle, { color: colors.primary }]}>ENVIRONMENT & OPERATING</Text>
+            </View>
+            {[
+              { label: 'Ambient Operating Range', val: '-10°C to +45°C' },
+              { label: 'Acoustic Noise Level', val: '≤ 55 dB (Axial Low Noise Fan)' },
+              { label: 'Power Supply', val: '415V / 3 Phase / 50Hz' },
             ].map((spec, i) => (
-              <View key={spec.label} style={[styles.tableRow, { borderBottomColor: colors.borderLight }, i % 2 === 1 && { backgroundColor: colors.surface }]}>
+              <View key={spec.label} style={[styles.tableRow, { borderBottomColor: colors.borderLight }, i === 2 && { borderBottomWidth: 0 }]}>
                 <Text style={[styles.tableLabel, { color: colors.textSecondary }]}>{spec.label}</Text>
                 <Text style={[styles.tableVal, { color: colors.text }]}>{spec.val}</Text>
               </View>
@@ -142,35 +335,23 @@ export default function ProductDetailScreen({ route, navigation }) {
           </View>
         </View>
 
-        {/* Key Features */}
-        <View style={[styles.sectionCard, { backgroundColor: colors.card, borderColor: colors.borderLight, borderWidth: 1 }]}>
-          <Text style={[styles.sectionTitle, { color: colors.text }]}>Key Features & Engineering</Text>
-          <View style={styles.featureList}>
-            {(product.features?.length > 0 ? product.features : VCHP_FEATURES).map((f, i) => (
-              <View key={i} style={styles.featureItem}>
-                <MaterialCommunityIcons name="check-circle" size={18} color={colors.primary} />
-                <Text style={[styles.featureText, { color: colors.text }]}>{f}</Text>
+        {/* Warranty & Guarantee Card */}
+        <View style={styles.sectionWrap}>
+          <Text style={[styles.sectionLabel, { color: colors.textSecondary }]}>WARRANTY & ASSURANCE</Text>
+          <View style={[styles.warrantyCard, { backgroundColor: colors.card, borderColor: colors.borderLight }]}>
+            <View style={styles.warrantyRow}>
+              <MaterialCommunityIcons name="shield-check" size={24} color="#00A86B" />
+              <View style={styles.warrantyTextWrap}>
+                <Text style={[styles.warrantyTitle, { color: colors.text }]}>5-Year Compressor Warranty</Text>
+                <Text style={[styles.warrantySub, { color: colors.textSecondary }]}>Comprehensive 2-Year Full System & 24/7 Field Service</Text>
               </View>
-            ))}
-          </View>
-        </View>
-
-        {/* Safety Protections */}
-        <View style={[styles.sectionCard, { backgroundColor: colors.card, borderColor: colors.borderLight, borderWidth: 1 }]}>
-          <Text style={[styles.sectionTitle, { color: colors.text }]}>Built-In Safety Protections</Text>
-          <View style={styles.featureList}>
-            {VCHP_PROTECTIONS.map((p, i) => (
-              <View key={i} style={styles.featureItem}>
-                <MaterialCommunityIcons name="shield-check" size={18} color="#42A5F5" />
-                <Text style={[styles.featureText, { color: colors.text }]}>{p}</Text>
-              </View>
-            ))}
+            </View>
           </View>
         </View>
       </ScrollView>
 
-      {/* Bottom Sticky Action Bar: Add to Cart + Buy Now */}
-      <View style={[styles.bottomBar, { backgroundColor: colors.headerBg, borderTopColor: colors.borderLight }]}>
+      {/* Sticky Bottom Action Bar */}
+      <View style={[styles.bottomBar, { backgroundColor: colors.card, borderTopColor: colors.borderLight }]}>
         <TouchableOpacity style={[styles.cartBtn, { backgroundColor: colors.primarySurface }]} onPress={handleAddToCart} activeOpacity={0.85}>
           <MaterialCommunityIcons name="cart-outline" size={20} color={colors.primary} />
           <Text style={[styles.cartBtnText, { color: colors.primary }]}>Add to Cart</Text>
@@ -178,7 +359,7 @@ export default function ProductDetailScreen({ route, navigation }) {
 
         <TouchableOpacity style={[styles.buyBtn, { backgroundColor: colors.primary }]} onPress={handleBuyNow} activeOpacity={0.88}>
           <Text style={styles.buyBtnText}>Proceed to Payment</Text>
-          <MaterialCommunityIcons name="arrow-right" size={18} color="#fff" />
+          <MaterialCommunityIcons name="arrow-right" size={18} color="#FFFFFF" />
         </TouchableOpacity>
       </View>
     </SafeAreaView>
@@ -188,7 +369,6 @@ export default function ProductDetailScreen({ route, navigation }) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F7F9F7',
   },
   header: {
     flexDirection: 'row',
@@ -196,17 +376,14 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingHorizontal: 16,
     paddingVertical: 14,
-    backgroundColor: '#fff',
     borderBottomWidth: 1,
-    borderBottomColor: COLORS.borderLight,
   },
   headerBtn: {
-    padding: 4,
+    padding: 6,
   },
   headerTitle: {
-    fontSize: SIZES.base,
-    ...FONTS.bold,
-    color: COLORS.text,
+    fontSize: 16,
+    fontWeight: '800',
     flex: 1,
     textAlign: 'center',
     marginHorizontal: 12,
@@ -217,13 +394,22 @@ const styles = StyleSheet.create({
     paddingBottom: 110,
   },
 
+  sectionLabel: {
+    fontSize: 11,
+    fontWeight: '800',
+    letterSpacing: 1.1,
+    marginBottom: 10,
+    marginTop: 8,
+  },
+
+  /* 2x Larger Hero Image Showcase */
   heroSection: {
-    backgroundColor: '#fff',
-    borderRadius: 20,
-    padding: 20,
+    borderRadius: 24,
+    padding: 18,
     alignItems: 'center',
-    marginBottom: 14,
-    ...SHADOWS.card,
+    marginBottom: 16,
+    borderWidth: 1,
+    ...SHADOWS.small,
   },
   heroBadgeRow: {
     flexDirection: 'row',
@@ -231,167 +417,361 @@ const styles = StyleSheet.create({
     width: '100%',
     marginBottom: 12,
   },
-  catBadge: {
-    backgroundColor: COLORS.primarySurface,
+  badgePill: {
+    flexDirection: 'row',
+    alignItems: 'center',
     paddingHorizontal: 10,
     paddingVertical: 4,
-    borderRadius: 14,
+    borderRadius: 12,
+    gap: 4,
   },
-  catBadgeText: {
+  badgePillText: {
     fontSize: 10,
-    ...FONTS.bold,
-    color: COLORS.primary,
-  },
-  highlightBadge: {
-    backgroundColor: COLORS.primary,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 14,
-  },
-  highlightBadgeText: {
-    fontSize: 10,
-    ...FONTS.bold,
-    color: '#fff',
+    fontWeight: '800',
+    color: '#00D084',
   },
   imageWrap: {
-    width: 140,
-    height: 140,
-    borderRadius: 70,
-    backgroundColor: '#F0F7F2',
+    width: '100%',
+    height: 260,
+    borderRadius: 20,
     alignItems: 'center',
     justifyContent: 'center',
+    overflow: 'hidden',
+    padding: 12,
   },
-  watermark: {
-    position: 'absolute',
-    top: 24,
-    fontSize: 12,
-    ...FONTS.bold,
-    color: '#A8D5B5',
-    letterSpacing: 2,
+  detailProductImg: {
+    width: '94%',
+    height: '94%',
+  },
+  galleryDotsRow: {
+    flexDirection: 'row',
+    gap: 6,
+    marginTop: 12,
+  },
+  galleryDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
   },
 
-  infoCard: {
-    backgroundColor: '#fff',
-    borderRadius: 18,
-    padding: 16,
-    marginBottom: 14,
+  /* Header Title & Price Card */
+  titleCard: {
+    borderRadius: 22,
+    borderWidth: 1,
+    padding: 18,
+    marginBottom: 16,
     ...SHADOWS.small,
   },
-  productTitle: {
-    fontSize: 20,
-    ...FONTS.bold,
-    color: COLORS.text,
+  ratingRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginBottom: 6,
+  },
+  starsGroup: {
+    flexDirection: 'row',
+    gap: 1,
+  },
+  ratingText: {
+    fontSize: 11,
+    fontWeight: '600',
+  },
+  productMainTitle: {
+    fontSize: 24,
+    fontWeight: '900',
+    letterSpacing: -0.4,
     marginBottom: 4,
   },
-  productPrice: {
-    fontSize: 22,
-    ...FONTS.bold,
-    color: COLORS.primary,
-    marginBottom: 16,
+  productSubtitle: {
+    fontSize: 13,
+    lineHeight: 18,
+    marginBottom: 14,
   },
-  metricsRow: {
+  priceRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingTop: 12,
+    borderTopWidth: 1,
+    borderTopColor: 'rgba(0,0,0,0.06)',
+  },
+  priceLabel: {
+    fontSize: 10,
+    fontWeight: '600',
+  },
+  priceValue: {
+    fontSize: 22,
+    fontWeight: '900',
+  },
+  quoteBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderWidth: 1,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 14,
+    gap: 6,
+  },
+  quoteBtnText: {
+    fontSize: 12,
+    fontWeight: '800',
+  },
+
+  /* ROI Metrics Card */
+  roiCard: {
+    borderRadius: 22,
+    padding: 18,
+    marginBottom: 16,
+    borderWidth: 1,
+    ...SHADOWS.small,
+  },
+  roiHeaderTitle: {
+    color: '#97CFC0',
+    fontSize: 10,
+    fontWeight: '800',
+    letterSpacing: 1.1,
+    marginBottom: 12,
+    textAlign: 'center',
+  },
+  roiGrid: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-around',
-    backgroundColor: '#F7F9F7',
-    borderRadius: 14,
-    paddingVertical: 12,
   },
-  metricItem: {
+  roiCol: {
+    flex: 1,
     alignItems: 'center',
   },
-  metricVal: {
-    fontSize: 14,
-    ...FONTS.bold,
-    color: COLORS.text,
-    marginTop: 4,
+  roiVal: {
+    color: '#00D084',
+    fontSize: 18,
+    fontWeight: '900',
   },
-  metricSub: {
+  roiLab: {
+    color: '#FFFFFF',
     fontSize: 10,
-    color: COLORS.textSecondary,
+    fontWeight: '600',
+    marginTop: 2,
   },
-  metricDivider: {
+  roiDivider: {
     width: 1,
-    height: 30,
-    backgroundColor: COLORS.borderLight,
+    height: 24,
+    backgroundColor: 'rgba(255, 255, 255, 0.15)',
   },
 
-  sectionCard: {
-    backgroundColor: '#fff',
+  /* 2x2 Specs Grid */
+  grid2x2Specs: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 10,
+    marginBottom: 16,
+  },
+  specBox: {
+    flex: 1,
+    minWidth: '45%',
     borderRadius: 18,
-    padding: 16,
-    marginBottom: 14,
+    padding: 14,
+    borderWidth: 1,
     ...SHADOWS.small,
   },
-  sectionTitle: {
-    fontSize: SIZES.base,
-    ...FONTS.bold,
-    color: COLORS.text,
-    marginBottom: 12,
+  specBoxVal: {
+    fontSize: 16,
+    fontWeight: '800',
   },
-  descriptionText: {
-    fontSize: SIZES.sm,
-    color: COLORS.textSecondary,
-    lineHeight: 22,
+  specBoxSub: {
+    fontSize: 9,
+    fontWeight: '700',
+    letterSpacing: 0.8,
+    marginTop: 2,
   },
 
+  /* Section Wrap */
+  sectionWrap: {
+    marginBottom: 16,
+  },
+  cardContainer: {
+    borderRadius: 20,
+    borderWidth: 1,
+    padding: 16,
+    ...SHADOWS.small,
+  },
+  overviewText: {
+    fontSize: 13,
+    lineHeight: 20,
+  },
+
+  /* Key Advantages Grid */
+  advantagesGrid: {
+    gap: 10,
+  },
+  advantageCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderRadius: 18,
+    padding: 14,
+    borderWidth: 1,
+    gap: 12,
+    ...SHADOWS.small,
+  },
+  advantageIcon: {
+    width: 42,
+    height: 42,
+    borderRadius: 21,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  advantageTitle: {
+    fontSize: 14,
+    fontWeight: '800',
+  },
+  advantageSub: {
+    fontSize: 11,
+    marginTop: 2,
+  },
+
+  /* Best For Grid */
+  bestForGrid: {
+    gap: 10,
+  },
+  bestForItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  bestForText: {
+    fontSize: 13,
+    fontWeight: '700',
+  },
+
+  /* Technical Docs */
+  docsList: {
+    gap: 10,
+  },
+  docCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    padding: 12,
+    borderRadius: 18,
+    borderWidth: 1,
+    gap: 10,
+    ...SHADOWS.small,
+  },
+  docIconWrap: {
+    width: 42,
+    height: 42,
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  docInfo: {
+    flex: 1,
+  },
+  docTitle: {
+    fontSize: 13,
+    fontWeight: '800',
+    marginBottom: 3,
+  },
+  docBadgeRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  pdfFormatBadge: {
+    backgroundColor: 'rgba(0, 208, 132, 0.12)',
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 8,
+  },
+  pdfFormatText: {
+    color: '#00A86B',
+    fontSize: 10,
+    fontWeight: '800',
+  },
+  docMeta: {
+    fontSize: 11,
+  },
+  docActions: {
+    flexDirection: 'row',
+    gap: 6,
+  },
+  docBtn: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+
+  /* Grouped Specs Table */
   specsTable: {
     borderWidth: 1,
-    borderColor: '#EEF4EF',
-    borderRadius: 12,
+    borderRadius: 20,
     overflow: 'hidden',
+    ...SHADOWS.small,
+  },
+  tableGroupHeader: {
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+  },
+  tableGroupTitle: {
+    fontSize: 10,
+    fontWeight: '800',
+    letterSpacing: 1,
   },
   tableRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    paddingHorizontal: 12,
-    paddingVertical: 10,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
     borderBottomWidth: 1,
-    borderBottomColor: '#EEF4EF',
-  },
-  tableRowAlt: {
-    backgroundColor: '#F9FBF9',
   },
   tableLabel: {
     fontSize: 12,
-    color: COLORS.textSecondary,
     flex: 1,
   },
   tableVal: {
     fontSize: 12,
-    ...FONTS.semiBold,
-    color: COLORS.text,
+    fontWeight: '700',
     flex: 1,
     textAlign: 'right',
   },
 
-  featureList: {
-    gap: 10,
+  /* Warranty Card */
+  warrantyCard: {
+    borderRadius: 20,
+    borderWidth: 1,
+    padding: 16,
+    ...SHADOWS.small,
   },
-  featureItem: {
+  warrantyRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
+    gap: 12,
   },
-  featureText: {
-    fontSize: SIZES.sm,
-    color: COLORS.text,
+  warrantyTextWrap: {
     flex: 1,
   },
+  warrantyTitle: {
+    fontSize: 14,
+    fontWeight: '800',
+  },
+  warrantySub: {
+    fontSize: 11,
+    marginTop: 2,
+  },
 
+  /* Bottom Bar */
   bottomBar: {
     position: 'absolute',
     bottom: 0,
     left: 0,
     right: 0,
-    backgroundColor: '#fff',
     paddingHorizontal: 16,
     paddingTop: 12,
     paddingBottom: 24,
     flexDirection: 'row',
-    gap: 12,
+    gap: 10,
     borderTopWidth: 1,
-    borderTopColor: COLORS.borderLight,
     ...SHADOWS.large,
   },
   cartBtn: {
@@ -400,14 +780,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     paddingVertical: 14,
-    borderRadius: 14,
-    backgroundColor: COLORS.primarySurface,
+    borderRadius: 16,
     gap: 6,
   },
   cartBtnText: {
-    fontSize: SIZES.sm,
-    ...FONTS.bold,
-    color: COLORS.primary,
+    fontSize: 13,
+    fontWeight: '800',
   },
   buyBtn: {
     flex: 1.4,
@@ -415,13 +793,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     paddingVertical: 14,
-    borderRadius: 14,
-    backgroundColor: COLORS.primary,
+    borderRadius: 16,
     gap: 6,
   },
   buyBtnText: {
-    fontSize: SIZES.sm,
-    ...FONTS.bold,
-    color: '#fff',
+    fontSize: 13,
+    fontWeight: '800',
+    color: '#FFFFFF',
   },
 });

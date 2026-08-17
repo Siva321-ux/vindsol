@@ -4,51 +4,53 @@
  */
 
 export const COLORS = {
-  primary: '#0B7A3E',
-  primaryDark: '#065A2D',
-  primaryLight: '#E8F5E9',
-  primarySurface: '#F0FAF4',
-  accent: '#FF9800',
+  primary: '#085F45',
+  primaryDark: '#054431',
+  primaryLight: '#E6F4F0',
+  primarySurface: '#F0F8F5',
+  accent: '#00A86B',
+  accentMint: '#E6F4F0',
+  heroCardBg: '#085F45',
   gold: '#FFB800',
   goldLight: '#FFF8E1',
 
-  background: '#FFFFFF',
-  surface: '#F5F5F5',
-  surfaceVariant: '#F0F0F0',
+  background: '#F4F7F5',
+  surface: '#FFFFFF',
+  surfaceVariant: '#EDF3F0',
   card: '#FFFFFF',
 
-  text: '#1A1A1A',
-  textSecondary: '#666666',
-  textLight: '#999999',
+  text: '#0F1715',
+  textSecondary: '#5A736B',
+  textLight: '#8EA49C',
   textOnPrimary: '#FFFFFF',
 
-  border: '#E0E0E0',
-  borderLight: '#F0F0F0',
-  divider: '#EEEEEE',
+  border: '#E3EBE7',
+  borderLight: '#EDF3F0',
+  divider: '#EDF3F0',
 
   white: '#FFFFFF',
   black: '#000000',
   error: '#D32F2F',
-  success: '#4CAF50',
+  success: '#00A86B',
   warning: '#FF9800',
   info: '#2196F3',
 
   // Badge colors
   badgeBestMatch: '#FFB800',
   badgeBestMatchBg: '#FFF8E1',
-  badgePremium: '#0B7A3E',
-  badgePremiumBg: '#E8F5E9',
-  badgeValue: '#0B7A3E',
-  badgeValueBg: '#E8F5E9',
-  badgeEcoFriendly: '#0B7A3E',
+  badgePremium: '#085F45',
+  badgePremiumBg: '#E6F4F0',
+  badgeValue: '#085F45',
+  badgeValueBg: '#E6F4F0',
+  badgeEcoFriendly: '#085F45',
 
   // Tab bar
-  tabActive: '#0B7A3E',
-  tabInactive: '#999999',
+  tabActive: '#00A86B',
+  tabInactive: '#7E988F',
 
   // Overlay
   overlay: 'rgba(0, 0, 0, 0.5)',
-  shadow: 'rgba(0, 0, 0, 0.08)',
+  shadow: 'rgba(11, 35, 27, 0.06)',
 };
 
 export const FONTS = {
@@ -97,11 +99,11 @@ export const SIZES = {
   spacing48: 48,
 
   // Border Radius
-  radiusSm: 8,
-  radius: 12,
-  radiusMd: 16,
-  radiusLg: 20,
-  radiusXl: 24,
+  radiusSm: 12,
+  radius: 20,
+  radiusMd: 24,
+  radiusLg: 28,
+  radiusXl: 32,
   radiusFull: 999,
 
   // Icon sizes

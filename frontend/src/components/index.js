@@ -16,4 +16,6 @@ export { default as SearchBar }      from './common/SearchBar';
 export { default as SliderInput }    from './common/SliderInput';
 export { default as StepIndicator }  from './common/StepIndicator';
 export { default as ToggleButton }   from './common/ToggleButton';
+export { default as Header }        from './common/Header';
 export { default as ErrorBoundary, withErrorBoundary } from './common/ErrorBoundary';
+export { default as RecommendationReasoningView } from './common/RecommendationReasoningView';

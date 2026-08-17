@@ -65,8 +65,8 @@ const styles = StyleSheet.create({
   inputContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    borderRadius: 14,
-    minHeight: 50,
+    borderRadius: 18,
+    minHeight: 52,
     paddingHorizontal: 14,
   },
   input: {

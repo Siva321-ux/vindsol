@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -11,9 +11,9 @@ import {
   Alert,
   KeyboardAvoidingView,
   Platform,
+  Modal,
 } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import theme from '../theme/theme';
 import { useTheme } from '../context/ThemeContext';
 import { useAuth } from '../context/AuthContext';
 
@@ -31,13 +31,27 @@ export default function RegisterScreen({ navigation }) {
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
 
-  const handleRegister = async () => {
+  // OTP Verification Modal
+  const [otpModalVisible, setOtpModalVisible] = useState(false);
+  const [otpCode, setOtpCode] = useState('');
+  const [timerSeconds, setTimerSeconds] = useState(30);
+  const [otpVerifying, setOtpVerifying] = useState(false);
+
+  useEffect(() => {
+    let interval = null;
+    if (otpModalVisible && timerSeconds > 0) {
+      interval = setInterval(() => setTimerSeconds((prev) => prev - 1), 1000);
+    }
+    return () => clearInterval(interval);
+  }, [otpModalVisible, timerSeconds]);
+
+  const handleStartRegister = () => {
     setErrorMessage('');
     if (!name.trim()) {
       setErrorMessage('Please enter your full name.');
       return;
     }
-    if (!email.trim()) {
+    if (!email.trim() || !email.includes('@')) {
       setErrorMessage('Please enter a valid email address.');
       return;
     }
@@ -54,16 +68,29 @@ export default function RegisterScreen({ navigation }) {
       return;
     }
 
-    setLoading(true);
-    const result = await register(name.trim(), email.trim(), password, phone.trim());
-    setLoading(false);
+    // Trigger OTP modal simulation step
+    setTimerSeconds(30);
+    setOtpCode('');
+    setOtpModalVisible(true);
+  };
 
-    if (result.success) {
-      Alert.alert('Account Created!', `Welcome to VindSol, ${result.user.name}!`);
-      navigation.navigate('ProfileScreen');
-    } else {
-      setErrorMessage(result.message || 'Registration failed. Please try again.');
-    }
+  const handleVerifyOtpAndRegister = async () => {
+    setOtpVerifying(true);
+    setTimeout(async () => {
+      setOtpVerifying(false);
+      setOtpModalVisible(false);
+
+      setLoading(true);
+      const result = await register(name.trim(), email.trim(), password, phone.trim());
+      setLoading(false);
+
+      if (result.success) {
+        Alert.alert('Registration Complete!', `Welcome to VindSol, ${result.user.name}!`);
+        navigation.navigate('ProfileScreen');
+      } else {
+        setErrorMessage(result.message || 'Registration failed. Please try again.');
+      }
+    }, 1000);
   };
 
   return (
@@ -77,7 +104,7 @@ export default function RegisterScreen({ navigation }) {
           <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
             <MaterialCommunityIcons name="arrow-left" size={24} color={colors.text} />
           </TouchableOpacity>
-          <Text style={[styles.headerTitle, { color: colors.text }]}>Create Account</Text>
+          <Text style={[styles.headerTitle, { color: colors.text }]}>Create Customer Account</Text>
           <View style={{ width: 24 }} />
         </View>
 
@@ -87,9 +114,9 @@ export default function RegisterScreen({ navigation }) {
             <View style={[styles.logoBadge, { backgroundColor: colors.primary }]}>
               <MaterialCommunityIcons name="account-plus-outline" size={32} color="#FFFFFF" />
             </View>
-            <Text style={[styles.heroTitle, { color: colors.text }]}>Join VindSol</Text>
+            <Text style={[styles.heroTitle, { color: colors.text }]}>Join VindSol Industrial</Text>
             <Text style={[styles.heroSubtitle, { color: colors.textSecondary }]}>
-              Get instant access to heat pump capacity calculators, saved models, and order tracking.
+              Get instant access to heat pump capacity calculators, documentation, and after-sales service tracking.
             </Text>
           </View>
 
@@ -137,12 +164,12 @@ export default function RegisterScreen({ navigation }) {
 
             {/* Phone Input */}
             <View style={styles.inputGroup}>
-              <Text style={[styles.inputLabel, { color: colors.text }]}>Phone Number (Optional)</Text>
+              <Text style={[styles.inputLabel, { color: colors.text }]}>Mobile Number *</Text>
               <View style={[styles.inputWrap, { backgroundColor: colors.surface, borderColor: colors.borderLight }]}>
                 <MaterialCommunityIcons name="phone-outline" size={20} color={colors.textSecondary} />
                 <TextInput
                   style={[styles.input, { color: colors.text }]}
-                  placeholder="+91 98765 43210"
+                  placeholder="e.g. +91 98765 43210"
                   placeholderTextColor={colors.textLight}
                   value={phone}
                   onChangeText={setPhone}
@@ -153,12 +180,12 @@ export default function RegisterScreen({ navigation }) {
 
             {/* Password Input */}
             <View style={styles.inputGroup}>
-              <Text style={[styles.inputLabel, { color: colors.text }]}>Password *</Text>
+              <Text style={[styles.inputLabel, { color: colors.text }]}>Password (Min 6 chars) *</Text>
               <View style={[styles.inputWrap, { backgroundColor: colors.surface, borderColor: colors.borderLight }]}>
                 <MaterialCommunityIcons name="lock-outline" size={20} color={colors.textSecondary} />
                 <TextInput
                   style={[styles.input, { color: colors.text }]}
-                  placeholder="At least 6 characters"
+                  placeholder="Create a strong password"
                   placeholderTextColor={colors.textLight}
                   value={password}
                   onChangeText={setPassword}
@@ -190,22 +217,26 @@ export default function RegisterScreen({ navigation }) {
               </View>
             </View>
 
-            {/* Terms checkbox */}
-            <TouchableOpacity style={styles.termsWrap} onPress={() => setAgreeTerms(!agreeTerms)}>
+            {/* Terms & Conditions Checkbox */}
+            <TouchableOpacity
+              style={styles.checkboxRow}
+              onPress={() => setAgreeTerms(!agreeTerms)}
+              activeOpacity={0.8}
+            >
               <MaterialCommunityIcons
                 name={agreeTerms ? 'checkbox-marked' : 'checkbox-blank-outline'}
-                size={22}
+                size={20}
                 color={agreeTerms ? colors.primary : colors.textSecondary}
               />
-              <Text style={[styles.termsText, { color: colors.textSecondary }]}>
-                I agree to VindSol's <Text style={{ color: colors.primary, fontWeight: '700' }}>Terms of Service</Text> & <Text style={{ color: colors.primary, fontWeight: '700' }}>Privacy Policy</Text>.
+              <Text style={[styles.checkboxText, { color: colors.textSecondary }]}>
+                I agree to VindSol Terms of Service & Privacy Policy
               </Text>
             </TouchableOpacity>
 
-            {/* Submit Button */}
+            {/* Submit Registration Button */}
             <TouchableOpacity
               style={[styles.submitBtn, { backgroundColor: colors.primary }]}
-              onPress={handleRegister}
+              onPress={handleStartRegister}
               disabled={loading}
               activeOpacity={0.88}
             >
@@ -213,30 +244,79 @@ export default function RegisterScreen({ navigation }) {
                 <ActivityIndicator color="#FFFFFF" size="small" />
               ) : (
                 <>
-                  <Text style={styles.submitBtnText}>Create Account</Text>
-                  <MaterialCommunityIcons name="check-circle-outline" size={20} color="#FFFFFF" />
+                  <Text style={styles.submitBtnText}>Verify OTP & Create Account</Text>
+                  <MaterialCommunityIcons name="arrow-right" size={18} color="#FFFFFF" />
                 </>
               )}
             </TouchableOpacity>
           </View>
 
-          {/* Footer Login Link */}
-          <View style={styles.footerLinkWrap}>
-            <Text style={[styles.footerText, { color: colors.textSecondary }]}>Already have an account? </Text>
+          {/* Login Footer Link */}
+          <View style={styles.footerRow}>
+            <Text style={[styles.footerText, { color: colors.textSecondary }]}>Already have an account?</Text>
             <TouchableOpacity onPress={() => navigation.navigate('Login')}>
-              <Text style={[styles.linkText, { color: colors.primary }]}>Sign In</Text>
+              <Text style={[styles.loginLink, { color: colors.primary }]}> Sign In Here</Text>
             </TouchableOpacity>
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
+
+      {/* Future-Ready OTP Verification Modal */}
+      <Modal visible={otpModalVisible} transparent animationType="slide">
+        <View style={styles.modalOverlay}>
+          <View style={[styles.modalCard, { backgroundColor: colors.card }]}>
+            <View style={[styles.otpIconWrap, { backgroundColor: colors.primarySurface }]}>
+              <MaterialCommunityIcons name="shield-key-outline" size={36} color={colors.primary} />
+            </View>
+
+            <Text style={[styles.modalTitle, { color: colors.text }]}>Enter Verification Code</Text>
+            <Text style={[styles.modalSub, { color: colors.textSecondary }]}>
+              We sent a 4-digit verification code to {email || phone}. Demo Code: <Text style={{ fontWeight: '700', color: colors.primary }}>4829</Text>
+            </Text>
+
+            <TextInput
+              style={[styles.otpInput, { backgroundColor: colors.surface, borderColor: colors.borderLight, color: colors.text }]}
+              placeholder="e.g. 4829"
+              placeholderTextColor={colors.textLight}
+              value={otpCode}
+              onChangeText={setOtpCode}
+              keyboardType="number-pad"
+              maxLength={4}
+            />
+
+            <Text style={[styles.timerText, { color: colors.textSecondary }]}>
+              {timerSeconds > 0 ? `Resend OTP in ${timerSeconds}s` : 'Resend Code'}
+            </Text>
+
+            <View style={styles.modalActions}>
+              <TouchableOpacity
+                style={[styles.cancelBtn, { borderColor: colors.borderLight }]}
+                onPress={() => setOtpModalVisible(false)}
+              >
+                <Text style={[styles.cancelBtnText, { color: colors.textSecondary }]}>Cancel</Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={[styles.confirmBtn, { backgroundColor: colors.primary }]}
+                onPress={handleVerifyOtpAndRegister}
+                disabled={otpVerifying}
+              >
+                {otpVerifying ? (
+                  <ActivityIndicator color="#FFFFFF" size="small" />
+                ) : (
+                  <Text style={styles.confirmBtnText}>Verify & Complete</Text>
+                )}
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
+  container: { flex: 1 },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -245,121 +325,85 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     borderBottomWidth: 1,
   },
-  backButton: {
-    padding: 4,
-  },
-  headerTitle: {
-    fontSize: theme.SIZES.lg,
-    fontWeight: '700',
-  },
-  content: {
-    padding: theme.SIZES.spacing20,
-    paddingBottom: 40,
-  },
-  heroSection: {
-    alignItems: 'center',
-    marginVertical: theme.SIZES.spacing16,
-  },
+  backButton: { padding: 4 },
+  headerTitle: { fontSize: 16, fontWeight: '700' },
+  content: { padding: 20, paddingBottom: 40 },
+  heroSection: { alignItems: 'center', marginBottom: 24 },
   logoBadge: {
     width: 64,
     height: 64,
     borderRadius: 32,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: theme.SIZES.spacing12,
-    ...theme.SHADOWS.medium,
+    marginBottom: 12,
   },
-  heroTitle: {
-    fontSize: theme.SIZES.xxl,
-    fontWeight: '800',
-    marginBottom: theme.SIZES.spacing4,
-  },
-  heroSubtitle: {
-    fontSize: theme.SIZES.sm,
-    textAlign: 'center',
-    paddingHorizontal: theme.SIZES.spacing16,
-    lineHeight: 20,
-  },
-  card: {
-    borderRadius: theme.SIZES.radiusLg,
-    padding: theme.SIZES.spacing20,
-    marginBottom: theme.SIZES.spacing24,
-    ...theme.SHADOWS.card,
-  },
+  heroTitle: { fontSize: 22, fontWeight: '800', textAlign: 'center', marginBottom: 6 },
+  heroSubtitle: { fontSize: 13, textAlign: 'center', lineHeight: 18 },
+  card: { borderRadius: 20, padding: 20 },
   errorBox: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
     backgroundColor: '#FFEBEE',
-    borderRadius: 12,
-    padding: 12,
-    marginBottom: theme.SIZES.spacing16,
-    borderWidth: 1,
-    borderColor: '#FFCDD2',
+    padding: 10,
+    borderRadius: 10,
+    marginBottom: 14,
+    gap: 8,
   },
-  errorText: {
-    color: '#C62828',
-    fontSize: 13,
-    flex: 1,
-  },
-  inputGroup: {
-    marginBottom: theme.SIZES.spacing16,
-  },
-  inputLabel: {
-    fontSize: 13,
-    fontWeight: '600',
-    marginBottom: 6,
-  },
+  errorText: { fontSize: 12, color: '#C62828', flex: 1 },
+  inputGroup: { marginBottom: 14 },
+  inputLabel: { fontSize: 13, fontWeight: '600', marginBottom: 6 },
   inputWrap: {
     flexDirection: 'row',
     alignItems: 'center',
-    borderRadius: 14,
+    borderRadius: 12,
     borderWidth: 1,
-    paddingHorizontal: 14,
-    minHeight: 48,
-    gap: 10,
-  },
-  input: {
-    flex: 1,
-    fontSize: 15,
+    paddingHorizontal: 12,
     paddingVertical: 10,
-  },
-  termsWrap: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginVertical: theme.SIZES.spacing12,
     gap: 10,
   },
-  termsText: {
-    flex: 1,
-    fontSize: 12,
-    lineHeight: 16,
-  },
+  input: { flex: 1, fontSize: 14 },
+  checkboxRow: { flexDirection: 'row', alignItems: 'center', marginVertical: 10, gap: 8 },
+  checkboxText: { fontSize: 12, flex: 1 },
   submitBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     paddingVertical: 14,
-    borderRadius: 14,
+    borderRadius: 12,
+    marginTop: 10,
     gap: 8,
-    marginTop: theme.SIZES.spacing8,
-    ...theme.SHADOWS.small,
   },
-  submitBtnText: {
-    color: '#FFFFFF',
-    fontSize: 16,
-    fontWeight: '700',
-  },
-  footerLinkWrap: {
-    flexDirection: 'row',
+  submitBtnText: { fontSize: 15, fontWeight: '700', color: '#FFFFFF' },
+  footerRow: { flexDirection: 'row', justifyContent: 'center', marginTop: 24 },
+  footerText: { fontSize: 13 },
+  loginLink: { fontSize: 13, fontWeight: '700' },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.6)',
     justifyContent: 'center',
     alignItems: 'center',
+    padding: 20,
   },
-  footerText: {
-    fontSize: 14,
+  modalCard: { width: '100%', borderRadius: 20, padding: 24, alignItems: 'center' },
+  otpIconWrap: { width: 64, height: 64, borderRadius: 32, alignItems: 'center', justifyContent: 'center', marginBottom: 14 },
+  modalTitle: { fontSize: 18, fontWeight: '700', marginBottom: 6, textAlign: 'center' },
+  modalSub: { fontSize: 12, textAlign: 'center', lineHeight: 17, marginBottom: 16 },
+  otpInput: {
+    width: '60%',
+    borderRadius: 12,
+    borderWidth: 1,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    fontSize: 20,
+    fontWeight: '800',
+    textAlign: 'center',
+    letterSpacing: 6,
+    marginBottom: 12,
   },
-  linkText: {
-    fontSize: 14,
-    fontWeight: '700',
-  },
+  timerText: { fontSize: 12, marginBottom: 20 },
+  modalActions: { flexDirection: 'row', gap: 10, width: '100%' },
+  cancelBtn: { flex: 1, paddingVertical: 12, borderRadius: 10, borderWidth: 1, alignItems: 'center' },
+  cancelBtnText: { fontSize: 13, fontWeight: '600' },
+  confirmBtn: { flex: 1.4, paddingVertical: 12, borderRadius: 10, alignItems: 'center' },
+  confirmBtnText: { fontSize: 13, fontWeight: '700', color: '#FFFFFF' },
 });

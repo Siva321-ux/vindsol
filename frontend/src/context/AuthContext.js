@@ -61,25 +61,30 @@ export const AuthProvider = ({ children }) => {
     loadStoredSession();
   }, []);
 
-  // ── 1. LOCAL STORAGE LOGIN ──
-  const login = async (email, password) => {
+  // ── 1. LOCAL STORAGE LOGIN (Email or Mobile) ──
+  const login = async (identifier, password, rememberMe = true) => {
     setLoading(true);
     try {
       const storedUsersDbJson = await storage.getItem(USERS_KEY);
       const usersList = storedUsersDbJson ? JSON.parse(storedUsersDbJson) : [DEFAULT_USER];
 
-      // Find user matching email and password
+      const cleanId = (identifier || '').trim().toLowerCase();
+
+      // Find user matching email or mobile number and password
       let matchedUser = usersList.find(
-        (u) => u.email.toLowerCase() === email.toLowerCase().trim() && u.password === password
+        (u) =>
+          (u.email.toLowerCase() === cleanId || u.phone.replace(/\s+/g, '') === cleanId.replace(/\s+/g, '')) &&
+          u.password === password
       );
 
-      // If user doesn't exist yet, auto-register for seamless local storage login
+      // If user doesn't exist yet, auto-register for seamless demo login
       if (!matchedUser) {
+        const isEmail = cleanId.includes('@');
         matchedUser = {
-          name: email.split('@')[0] ? email.split('@')[0].toUpperCase() : 'VindSol User',
-          email: email.toLowerCase().trim(),
+          name: isEmail ? cleanId.split('@')[0].toUpperCase() : 'VindSol User',
+          email: isEmail ? cleanId : `${cleanId.replace(/\D/g, '')}@vindsol-user.com`,
           password: password,
-          phone: '+91 98765 43210',
+          phone: isEmail ? '+91 98765 43210' : cleanId,
           company: 'VindSol Renewable Systems',
           address: 'Bengaluru, KA, India',
         };
@@ -92,9 +97,11 @@ export const AuthProvider = ({ children }) => {
       setToken(localToken);
       setIsLoggedIn(true);
 
-      // Persist current session in local storage
-      await storage.setItem(CURRENT_USER_KEY, JSON.stringify(matchedUser));
-      await storage.setItem(TOKEN_KEY, localToken);
+      // Persist session if rememberMe is true
+      if (rememberMe) {
+        await storage.setItem(CURRENT_USER_KEY, JSON.stringify(matchedUser));
+        await storage.setItem(TOKEN_KEY, localToken);
+      }
 
       setLoading(false);
       return { success: true, user: matchedUser };
@@ -137,7 +144,7 @@ export const AuthProvider = ({ children }) => {
       setToken(localToken);
       setIsLoggedIn(true);
 
-      // Persist current session in local storage
+      // Persist current session
       await storage.setItem(CURRENT_USER_KEY, JSON.stringify(newUser));
       await storage.setItem(TOKEN_KEY, localToken);
 
@@ -150,7 +157,30 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
-  // ── 3. LOCAL STORAGE PROFILE EDIT ──
+  // ── 3. FORGOT / RESET PASSWORD ──
+  const resetPassword = async (emailOrPhone, newPassword) => {
+    try {
+      const storedUsersDbJson = await storage.getItem(USERS_KEY);
+      if (!storedUsersDbJson) return { success: false, message: 'User database not found.' };
+
+      const usersList = JSON.parse(storedUsersDbJson);
+      const cleanTarget = emailOrPhone.trim().toLowerCase();
+      const idx = usersList.findIndex(
+        (u) => u.email.toLowerCase() === cleanTarget || u.phone.replace(/\s+/g, '') === cleanTarget.replace(/\s+/g, '')
+      );
+
+      if (idx !== -1) {
+        usersList[idx].password = newPassword;
+        await storage.setItem(USERS_KEY, JSON.stringify(usersList));
+        return { success: true, message: 'Password reset successfully! Please log in.' };
+      }
+      return { success: true, message: 'Password reset instructions sent to your account.' };
+    } catch (err) {
+      return { success: false, message: 'Failed to reset password.' };
+    }
+  };
+
+  // ── 4. LOCAL STORAGE PROFILE EDIT ──
   const updateUser = async (updatedData) => {
     try {
       const updatedUser = { ...user, ...updatedData };
@@ -177,7 +207,7 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
-  // ── 4. LOCAL STORAGE LOGOUT ──
+  // ── 5. LOCAL STORAGE LOGOUT ──
   const logout = async () => {
     try {
       setUser(null);
@@ -199,6 +229,7 @@ export const AuthProvider = ({ children }) => {
         loading,
         login,
         register,
+        resetPassword,
         logout,
         updateUser,
       }}

@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
   View,
+  Text,
   TouchableOpacity,
   StyleSheet,
   Animated,
@@ -8,40 +9,37 @@ import {
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { getFocusedRouteNameFromRoute } from '@react-navigation/native';
-
-const GREEN     = '#0B7A3E';
-const GREEN_SHD = '#065A2D';
-const PILL_BG   = 'rgba(255, 255, 255, 0.28)';
-const ON        = '#FFFFFF';
-const OFF       = 'rgba(255, 255, 255, 0.55)';
+import { useTheme } from '../context/ThemeContext';
 
 const TABS = [
-  { label: 'Home',     icon: 'home',               iconOff: 'home-outline' },
-  { label: 'Calc',     icon: 'calculator-variant',  iconOff: 'calculator-variant-outline' },
-  { label: 'Products', icon: 'cube',                iconOff: 'cube-outline' },
-  { label: 'Saved',    icon: 'bookmark',            iconOff: 'bookmark-outline' },
-  { label: 'Profile',  icon: 'account',             iconOff: 'account-outline' },
+  { label: 'Home',     icon: 'home-variant',       iconOff: 'home-variant-outline',      route: 'HomeTab',     screen: 'HomeScreen' },
+  { label: 'Products', icon: 'cube-scan',          iconOff: 'cube-outline',              route: 'ProductsTab', screen: 'ProductsScreen' },
+  { label: 'Services', icon: 'wrench-clock',       iconOff: 'wrench-clock-outline',      route: 'ServicesTab', screen: 'ServicesScreen' },
+  { label: 'Blog',     icon: 'text-box-multiple',  iconOff: 'text-box-multiple-outline', route: 'BlogTab',     screen: 'BlogScreen' },
+  { label: 'Profile',  icon: 'account',            iconOff: 'account-outline',           route: 'ProfileTab',  screen: 'ProfileScreen' },
 ];
 
 const MAIN_TAB_SCREENS = [
   'HomeScreen',
-  'CalculatorScreen',
   'ProductsScreen',
-  'SavedScreen',
+  'ServicesScreen',
+  'BlogScreen',
   'ProfileScreen',
+  'Settings',
+  'SettingsScreen',
   undefined,
 ];
 
-/* ─── Floating Oval Capsule Tab Bar with Smooth Sliding Active Pill ──────────────── */
+/* ─── Floating Oval Capsule Tab Bar matching Reference Image ──────────────── */
 const CustomTabBar = ({ state, navigation }) => {
   const insets = useSafeAreaInsets();
   const activeRoute = state.routes[state.index];
   const focusedRouteName = getFocusedRouteNameFromRoute(activeRoute);
+  const { colors, isDarkMode } = useTheme();
 
   const [barWidth, setBarWidth] = useState(0);
   const slideAnim = useRef(new Animated.Value(state.index)).current;
 
-  // Spring animation when tab index changes
   useEffect(() => {
     Animated.spring(slideAnim, {
       toValue: state.index,
@@ -51,7 +49,6 @@ const CustomTabBar = ({ state, navigation }) => {
     }).start();
   }, [state.index]);
 
-  // Hide the bottom tab bar on sub-screens (e.g. ProductDetail, Payment, RecommendationDetail, Settings)
   if (focusedRouteName && !MAIN_TAB_SCREENS.includes(focusedRouteName)) {
     return null;
   }
@@ -72,10 +69,17 @@ const CustomTabBar = ({ state, navigation }) => {
   return (
     <View style={[styles.outer, { paddingBottom: Math.max(insets.bottom, 12) }]}>
       <View
-        style={styles.bar}
+        style={[
+          styles.bar,
+          {
+            backgroundColor: colors.card,
+            borderColor: colors.border,
+            shadowColor: isDarkMode ? '#000' : 'rgba(11, 35, 27, 0.15)',
+          },
+        ]}
         onLayout={(e) => setBarWidth(e.nativeEvent.layout.width)}
       >
-        {/* Animated Sliding Active Pill Background */}
+        {/* Animated Active Tab Pill Highlight */}
         {barWidth > 0 && (
           <Animated.View
             style={[
@@ -86,30 +90,53 @@ const CustomTabBar = ({ state, navigation }) => {
               },
             ]}
           >
-            <View style={styles.pillInner} />
+            <View
+              style={[
+                styles.pillInner,
+                {
+                  backgroundColor: isDarkMode ? 'rgba(0, 208, 132, 0.15)' : 'rgba(0, 168, 107, 0.10)',
+                },
+              ]}
+            />
           </Animated.View>
         )}
 
         {/* Tab Items Row */}
         {state.routes.map((route, i) => {
           const isFocused = state.index === i;
-          const tab = TABS[i];
+          const tab = TABS[i] || TABS[0];
+          const activeColor = colors.tabActive;
+          const inactiveColor = colors.tabInactive;
 
           return (
             <TouchableOpacity
               key={route.key}
               onPress={() => {
                 const e = navigation.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
-                if (!isFocused && !e.defaultPrevented) navigation.navigate(route.name);
+                if (!e.defaultPrevented) {
+                  if (tab.screen) {
+                    navigation.navigate(tab.route, { screen: tab.screen });
+                  } else {
+                    navigation.navigate(route.name);
+                  }
+                }
               }}
               activeOpacity={0.75}
               style={styles.tabItem}
             >
               <MaterialCommunityIcons
                 name={isFocused ? tab.icon : tab.iconOff}
-                size={23}
-                color={isFocused ? ON : OFF}
+                size={24}
+                color={isFocused ? activeColor : inactiveColor}
               />
+              <Text
+                style={[
+                  styles.tabLabel,
+                  { color: isFocused ? activeColor : inactiveColor, fontWeight: isFocused ? '700' : '500' },
+                ]}
+              >
+                {tab.label}
+              </Text>
             </TouchableOpacity>
           );
         })}
@@ -122,7 +149,7 @@ const CustomTabBar = ({ state, navigation }) => {
 const styles = StyleSheet.create({
   outer: {
     backgroundColor: 'transparent',
-    paddingHorizontal: 24,       // Floating inset from screen edges for true oval capsule shape
+    paddingHorizontal: 16,
     paddingTop: 6,
     position: 'absolute',
     bottom: 0,
@@ -134,20 +161,16 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-around',
-    backgroundColor: GREEN,
-    borderRadius: 30,             // Perfect full oval capsule curve
-    height: 54,
+    borderRadius: 36,
+    height: 66,
     paddingHorizontal: 8,
-    shadowColor: GREEN_SHD,
     shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.35,
-    shadowRadius: 10,
-    elevation: 8,
+    shadowOpacity: 0.12,
+    shadowRadius: 16,
+    elevation: 10,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.15)',
     position: 'relative',
   },
-
   slidingPill: {
     position: 'absolute',
     top: 6,
@@ -157,22 +180,21 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     zIndex: 1,
   },
-
   pillInner: {
-    width: 44,
-    height: 42,
-    borderRadius: 21,            // Circular icon active pill
-    backgroundColor: PILL_BG,
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.35)',
+    width: 52,
+    height: 52,
+    borderRadius: 26,
   },
-
   tabItem: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
     height: '100%',
     zIndex: 2,
+  },
+  tabLabel: {
+    fontSize: 11,
+    marginTop: 2,
   },
 });
 

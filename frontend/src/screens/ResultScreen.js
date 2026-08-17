@@ -10,6 +10,7 @@ import { PRODUCTS, WHY_SELECTED_REASONS, VCHP_GLOBAL_SPECS, VCHP_FEATURES, VCHP_
 import ProductCard from '../components/common/ProductCard';
 import { useTheme } from '../context/ThemeContext';
 import { exportCommercialPDF } from '../services/pdfGenerator';
+import { RecommendationReasoningView } from '../components';
 
 // ─── VCHP model detailed spec card ────────────────────────────────────────────
 const VCHPModelCard = ({ model, label = 'Recommended', onPress }) => {
@@ -183,6 +184,23 @@ const ResultScreen = () => {
                 model={calcResult.recommendedModel}
                 label="Best Match"
                 onPress={() => navigation.navigate('ProductDetail', { product: calcResult.recommendedModel })}
+              />
+            </View>
+
+            {/* Recommendation Reasoning & Analytics */}
+            <View style={{ marginHorizontal: 20 }}>
+              <RecommendationReasoningView
+                requiredKW={calcResult.requiredKW}
+                installedKW={calcResult.recommendedModel?.heatingCapacityKW || calcResult.requiredKW}
+                optionTitle={calcResult.recommendedModel?.model || 'Recommended System'}
+                badgeText="Best Match"
+                copVal={calcResult.recommendedModel?.cop || '4.30'}
+                calcBreakdown={{
+                  totalKcal: calcResult.energyKcalHr,
+                  totalKWH: calcResult.dailyKWh,
+                  workingHours: calcResult.workingHours || 7.5,
+                }}
+                type="commercial"
               />
             </View>
 

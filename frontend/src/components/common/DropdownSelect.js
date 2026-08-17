@@ -137,8 +137,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     borderWidth: 1,
-    borderRadius: 14,
-    minHeight: 50,
+    borderRadius: 18,
+    minHeight: 52,
     paddingHorizontal: 14,
   },
   selectorText: {

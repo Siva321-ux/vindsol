@@ -13,7 +13,16 @@ const SECTION_DATA = [
 ];
 
 export default function CalculationDetailScreen({ route, navigation }) {
-  const { calc } = route.params;
+  const calc = route?.params?.calc || {
+    id: 'CALC-001',
+    project: 'Heat Pump Calculation Project',
+    type: 'Residential',
+    date: '07 Aug 2026',
+    inputs: { lpd: 800, tempIn: 20, tempOut: 60, hours: 8 },
+    capacity: 12.5,
+    model: 'VindSol Pro 15kW',
+    efficiency: 94,
+  };
 
   const inputRows = [
     { label: 'Daily Requirement', value: `${calc.inputs.lpd} LPD` },

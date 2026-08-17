@@ -1,5 +1,14 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, SafeAreaView, FlatList, TouchableOpacity, TextInput } from 'react-native';
+import {
+  View,
+  Text,
+  StyleSheet,
+  SafeAreaView,
+  FlatList,
+  TouchableOpacity,
+  TextInput,
+  Image,
+} from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { COLORS, SIZES, FONTS, SHADOWS } from '../theme/theme';
@@ -11,13 +20,14 @@ import { useTheme } from '../context/ThemeContext';
 const ProductsScreen = ({ route }) => {
   const navigation = useNavigation();
   const { isSaved, toggleSave } = useSaved();
-  const { colors } = useTheme();
+  const { colors, isDarkMode } = useTheme();
   const initialCategory = route?.params?.category || 'all';
   const initialSearch = route?.params?.searchQuery || '';
   
   const [selectedCategory, setSelectedCategory] = useState(initialCategory);
   const [searchQuery, setSearchQuery] = useState(initialSearch);
   const [isSearchOpen, setIsSearchOpen] = useState(!!initialSearch);
+  const [sortBy, setSortBy] = useState('Most Efficient');
 
   useFocusEffect(
     React.useCallback(() => {
@@ -32,7 +42,9 @@ const ProductsScreen = ({ route }) => {
   );
 
   const filteredProducts = PRODUCTS.filter(p => {
-    const matchesCat = selectedCategory === 'all' || p.category === selectedCategory;
+    const matchesCat = selectedCategory === 'all' 
+      || p.category === selectedCategory
+      || (selectedCategory === 'spa-pool' && (p.category === 'spa-pool' || (p.category === 'swimming-pool' && parseFloat(p.capacity || 0) <= 15)));
     if (!matchesCat) return false;
     if (!searchQuery.trim()) return true;
 
@@ -45,20 +57,36 @@ const ProductsScreen = ({ route }) => {
     return nameMatch || descMatch || capMatch || copMatch || refrig;
   });
 
-  const categories = [{ id: 'all', label: 'All', icon: 'apps' }, ...CATEGORIES];
+  const featuredProduct = PRODUCTS.find(p => p.id === 'TD-SOLAR-300L' || p.model === 'VCSP-35') || PRODUCTS[0];
+
+  const categories = [
+    { id: 'all', label: `All (${PRODUCTS.length})` },
+    ...CATEGORIES.map(c => ({
+      ...c,
+      label: `${c.label} (${PRODUCTS.filter(p => p.category === c.id).length})`,
+    })),
+  ];
 
   const renderCategory = ({ item }) => (
     <TouchableOpacity
       style={[
         styles.categoryChip,
-        selectedCategory === item.id && styles.categoryChipActive
+        {
+          backgroundColor: selectedCategory === item.id ? colors.primary : colors.card,
+          borderColor: selectedCategory === item.id ? colors.primary : colors.borderLight,
+        },
       ]}
       onPress={() => setSelectedCategory(item.id)}
     >
-      <Text style={[
-        styles.categoryText,
-        selectedCategory === item.id && styles.categoryTextActive
-      ]}>
+      <Text
+        style={[
+          styles.categoryText,
+          {
+            color: selectedCategory === item.id ? '#FFFFFF' : colors.textSecondary,
+            fontWeight: selectedCategory === item.id ? '700' : '600',
+          },
+        ]}
+      >
         {item.label}
       </Text>
     </TouchableOpacity>
@@ -76,13 +104,17 @@ const ProductsScreen = ({ route }) => {
 
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
-      <View style={styles.header}>
-        <Text style={[styles.headerTitle, { color: colors.text }]}>Products</Text>
+      {/* Screen Header */}
+      <View style={[styles.header, { backgroundColor: colors.card, borderBottomColor: colors.borderLight }]}>
+        <View>
+          <Text style={[styles.headerSub, { color: colors.textSecondary }]}>HVAC & ENERGY SHOWCASE</Text>
+          <Text style={[styles.headerTitle, { color: colors.text }]}>Explore Systems</Text>
+        </View>
         <TouchableOpacity
-          style={[styles.iconButton, { backgroundColor: isSearchOpen ? colors.primarySurface : colors.surface }]}
+          style={[styles.iconButton, { backgroundColor: isSearchOpen ? colors.primarySurface : colors.card, borderColor: colors.borderLight }]}
           onPress={() => setIsSearchOpen(!isSearchOpen)}
         >
-          <MaterialCommunityIcons name="magnify" size={24} color={isSearchOpen ? colors.primary : colors.text} />
+          <MaterialCommunityIcons name="magnify" size={22} color={isSearchOpen ? colors.primary : colors.text} />
         </TouchableOpacity>
       </View>
 
@@ -106,6 +138,7 @@ const ProductsScreen = ({ route }) => {
         </View>
       )}
 
+      {/* Category Chips List */}
       <View style={styles.categoriesContainer}>
         <FlatList
           data={categories}
@@ -117,24 +150,93 @@ const ProductsScreen = ({ route }) => {
         />
       </View>
 
-      <View style={styles.filterBar}>
-        <Text style={[styles.productCount, { color: colors.textSecondary }]}>
-          {filteredProducts.length} Products {searchQuery ? `(Filtered)` : ''}
-        </Text>
-        <TouchableOpacity style={styles.sortButton}>
-          <Text style={[styles.sortText, { color: colors.textSecondary }]}>Sort</Text>
-          <MaterialCommunityIcons name="swap-vertical" size={18} color={colors.textSecondary} />
-        </TouchableOpacity>
-      </View>
-
+      {/* Main FlatList containing Hero Banner & Product Showcase */}
       <FlatList
         data={filteredProducts}
         renderItem={renderProduct}
-        keyExtractor={item => item.id}
+        keyExtractor={item => item.id || item.model}
         numColumns={2}
         contentContainerStyle={styles.productList}
         columnWrapperStyle={styles.productRow}
         showsVerticalScrollIndicator={false}
+        ListHeaderComponent={
+          !searchQuery && selectedCategory === 'all' ? (
+            <View style={styles.featuredWrapper}>
+              <TouchableOpacity
+                style={styles.featuredCard}
+                onPress={() => navigation.navigate('ProductDetail', { product: featuredProduct })}
+                activeOpacity={0.9}
+              >
+                <View style={styles.featuredTopRow}>
+                  <View style={styles.recomPill}>
+                    <MaterialCommunityIcons name="star-decagram" size={12} color="#00D084" />
+                    <Text style={styles.recomPillText}>RECOMMENDED FOR YOU</Text>
+                  </View>
+                  <Text style={styles.featuredTagRight}>BEST FOR COMMERCIAL</Text>
+                </View>
+
+                <View style={styles.featuredBodyRow}>
+                  <View style={styles.featuredTextWrap}>
+                    <Text style={styles.featuredTitle}>{featuredProduct.name || 'Thermodynamic Solar Series'}</Text>
+                    <Text style={styles.featuredSub}>
+                      All-weather 24/7 solar thermal ambient heat absorption with high COP efficiency.
+                    </Text>
+
+                    <View style={styles.featuredMetricsRow}>
+                      <View style={styles.featuredMetricPill}>
+                        <Text style={styles.featuredMetricVal}>{featuredProduct.capacity || '14.0'} kW</Text>
+                        <Text style={styles.featuredMetricLab}>Capacity</Text>
+                      </View>
+                      <View style={styles.featuredMetricPill}>
+                        <Text style={styles.featuredMetricVal}>{featuredProduct.cop || '5.0'} COP</Text>
+                        <Text style={styles.featuredMetricLab}>Performance</Text>
+                      </View>
+                      <View style={styles.featuredMetricPill}>
+                        <Text style={styles.featuredMetricVal}>92%</Text>
+                        <Text style={styles.featuredMetricLab}>Efficiency</Text>
+                      </View>
+                    </View>
+
+                    <View style={styles.featuredSavingsRow}>
+                      <Text style={styles.featuredSavingsText}>⚡ Est. Savings: ₹42,000 / year</Text>
+                    </View>
+                  </View>
+                </View>
+
+                <View style={styles.featuredFooter}>
+                  <Text style={styles.featuredFooterLink}>Explore Recommended System →</Text>
+                </View>
+              </TouchableOpacity>
+
+              {/* Sort & Filter Indicator Bar */}
+              <View style={styles.filterBar}>
+                <Text style={[styles.productCount, { color: colors.textSecondary }]}>
+                  Showing {filteredProducts.length} Premium Systems
+                </Text>
+                <TouchableOpacity
+                  style={styles.sortButton}
+                  onPress={() => {
+                    const next = sortBy === 'Most Efficient' ? 'Highest Capacity' : 'Most Efficient';
+                    setSortBy(next);
+                  }}
+                >
+                  <Text style={[styles.sortText, { color: colors.text }]}>Sort: {sortBy}</Text>
+                  <MaterialCommunityIcons name="swap-vertical" size={16} color={colors.primary} />
+                </TouchableOpacity>
+              </View>
+            </View>
+          ) : (
+            <View style={styles.filterBar}>
+              <Text style={[styles.productCount, { color: colors.textSecondary }]}>
+                {filteredProducts.length} Products {searchQuery ? `for "${searchQuery}"` : ''}
+              </Text>
+              <TouchableOpacity style={styles.sortButton}>
+                <Text style={[styles.sortText, { color: colors.text }]}>Sort: {sortBy}</Text>
+                <MaterialCommunityIcons name="swap-vertical" size={16} color={colors.primary} />
+              </TouchableOpacity>
+            </View>
+          )
+        }
         ListEmptyComponent={
           <View style={styles.emptyContainer}>
             <MaterialCommunityIcons name="package-variant-closed" size={60} color={colors.textLight} />
@@ -143,13 +245,23 @@ const ProductsScreen = ({ route }) => {
               {searchQuery ? `No results for "${searchQuery}"` : 'No products available in this category.'}
             </Text>
             {searchQuery ? (
-              <TouchableOpacity style={styles.resetBtn} onPress={() => setSearchQuery('')}>
-                <Text style={styles.resetBtnText}>Clear Search</Text>
+              <TouchableOpacity style={[styles.resetBtn, { backgroundColor: colors.primary }]} onPress={() => setSearchQuery('')}>
+                <Text style={styles.resetBtnText}>Clear Search Filter</Text>
               </TouchableOpacity>
             ) : null}
           </View>
         }
       />
+
+      {/* Floating Action Button (FAB) for Sizing Tool */}
+      <TouchableOpacity
+        style={[styles.fab, { backgroundColor: colors.primary }]}
+        onPress={() => navigation.navigate('CalculatorScreen')}
+        activeOpacity={0.88}
+      >
+        <MaterialCommunityIcons name="calculator-variant" size={20} color="#FFFFFF" />
+        <Text style={styles.fabText}>Sizing Tool</Text>
+      </TouchableOpacity>
     </SafeAreaView>
   );
 };
@@ -157,173 +269,217 @@ const ProductsScreen = ({ route }) => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: COLORS.white,
   },
   header: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingHorizontal: SIZES.spacing20,
-    paddingTop: SIZES.spacing20,
-    paddingBottom: SIZES.spacing16,
+    paddingHorizontal: 20,
+    paddingTop: 16,
+    paddingBottom: 12,
+    borderBottomWidth: 1,
+  },
+  headerSub: {
+    fontSize: 10,
+    fontWeight: '800',
+    letterSpacing: 1.2,
+    marginBottom: 2,
   },
   headerTitle: {
-    fontSize: SIZES.xxl,
-    ...FONTS.bold,
-    color: COLORS.text,
+    fontSize: 24,
+    fontWeight: '800',
+    letterSpacing: -0.4,
   },
   iconButton: {
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: COLORS.surface,
+    borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
   },
+
+  searchWrap: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginHorizontal: 16,
+    marginTop: 12,
+    marginBottom: 4,
+    paddingHorizontal: 14,
+    height: 46,
+    borderRadius: 14,
+    borderWidth: 1,
+    gap: 8,
+  },
+  searchInput: {
+    flex: 1,
+    fontSize: 14,
+    height: '100%',
+  },
+
   categoriesContainer: {
-    marginBottom: SIZES.spacing12,
+    marginVertical: 12,
   },
   categoriesList: {
-    paddingHorizontal: SIZES.spacing16,
-    gap: SIZES.spacing8,
+    paddingHorizontal: 16,
+    gap: 8,
   },
   categoryChip: {
-    paddingHorizontal: SIZES.spacing16,
-    paddingVertical: SIZES.spacing8,
-    borderRadius: SIZES.radiusFull,
-    backgroundColor: COLORS.surface,
+    paddingHorizontal: 14,
+    paddingVertical: 7,
+    borderRadius: 18,
     borderWidth: 1,
-    borderColor: 'transparent',
-    marginRight: SIZES.spacing8,
-  },
-  categoryChipActive: {
-    backgroundColor: COLORS.primarySurface,
-    borderColor: COLORS.primary,
+    marginRight: 6,
   },
   categoryText: {
-    fontSize: SIZES.sm,
-    ...FONTS.medium,
-    color: COLORS.textSecondary,
+    fontSize: 12,
   },
-  categoryTextActive: {
-    color: COLORS.primary,
+
+  /* Featured Card Wrapper */
+  featuredWrapper: {
+    marginBottom: 16,
   },
+  featuredCard: {
+    backgroundColor: '#062C21',
+    borderRadius: 24,
+    padding: 18,
+    borderWidth: 1,
+    borderColor: '#0E523E',
+    marginBottom: 16,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.15,
+    shadowRadius: 12,
+    elevation: 6,
+  },
+  featuredTopRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 12,
+  },
+  recomPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: 'rgba(0, 208, 132, 0.15)',
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: 'rgba(0, 208, 132, 0.3)',
+    gap: 4,
+  },
+  recomPillText: {
+    color: '#00D084',
+    fontSize: 10,
+    fontWeight: '800',
+  },
+  featuredTagRight: {
+    color: '#97CFC0',
+    fontSize: 10,
+    fontWeight: '700',
+    letterSpacing: 0.8,
+  },
+
+  featuredBodyRow: {
+    marginBottom: 14,
+  },
+  featuredTextWrap: {
+    flex: 1,
+  },
+  featuredTitle: {
+    color: '#FFFFFF',
+    fontSize: 20,
+    fontWeight: '800',
+    marginBottom: 4,
+  },
+  featuredSub: {
+    color: 'rgba(255, 255, 255, 0.8)',
+    fontSize: 12,
+    lineHeight: 17,
+    marginBottom: 14,
+  },
+
+  featuredMetricsRow: {
+    flexDirection: 'row',
+    gap: 8,
+    marginBottom: 12,
+  },
+  featuredMetricPill: {
+    backgroundColor: 'rgba(0, 0, 0, 0.3)',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.1)',
+  },
+  featuredMetricVal: {
+    color: '#FFFFFF',
+    fontSize: 13,
+    fontWeight: '800',
+  },
+  featuredMetricLab: {
+    color: '#97CFC0',
+    fontSize: 9,
+    fontWeight: '600',
+    marginTop: 1,
+  },
+
+  featuredSavingsRow: {
+    backgroundColor: 'rgba(0, 208, 132, 0.12)',
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 10,
+    alignSelf: 'flex-start',
+  },
+  featuredSavingsText: {
+    color: '#00D084',
+    fontSize: 11,
+    fontWeight: '800',
+  },
+
+  featuredFooter: {
+    paddingTop: 12,
+    borderTopWidth: 1,
+    borderTopColor: 'rgba(255, 255, 255, 0.15)',
+  },
+  featuredFooterLink: {
+    color: '#FFFFFF',
+    fontSize: 13,
+    fontWeight: '700',
+  },
+
   filterBar: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingHorizontal: SIZES.spacing20,
-    marginBottom: SIZES.spacing12,
+    paddingHorizontal: 4,
+    marginBottom: 12,
   },
   productCount: {
-    fontSize: SIZES.sm,
-    ...FONTS.medium,
-    color: COLORS.textSecondary,
+    fontSize: 12,
+    fontWeight: '600',
   },
   sortButton: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: SIZES.spacing4,
+    gap: 4,
   },
   sortText: {
-    fontSize: SIZES.sm,
-    ...FONTS.medium,
-    color: COLORS.textSecondary,
+    fontSize: 12,
+    fontWeight: '700',
   },
+
   productList: {
-    paddingHorizontal: SIZES.spacing16,
-    paddingBottom: 100,
+    paddingHorizontal: 16,
+    paddingBottom: 110,
   },
   productRow: {
     justifyContent: 'space-between',
-    gap: SIZES.spacing12,
-    marginBottom: SIZES.spacing16,
+    gap: 12,
+    marginBottom: 16,
   },
-  productCard: {
-    width: '48%',
-    backgroundColor: COLORS.white,
-    borderRadius: SIZES.radius,
-    overflow: 'hidden',
-    ...SHADOWS.card,
-    borderWidth: 1,
-    borderColor: COLORS.borderLight,
-  },
-  imageContainer: {
-    height: 140,
-    backgroundColor: COLORS.surface,
-    position: 'relative',
-  },
-  imagePlaceholder: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  placeholderText: {
-    color: COLORS.textLight,
-    ...FONTS.bold,
-    fontSize: SIZES.xl,
-    opacity: 0.5,
-  },
-  bookmarkButton: {
-    position: 'absolute',
-    top: SIZES.spacing8,
-    right: SIZES.spacing8,
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    backgroundColor: COLORS.white,
-    alignItems: 'center',
-    justifyContent: 'center',
-    ...SHADOWS.small,
-  },
-  badge: {
-    position: 'absolute',
-    bottom: SIZES.spacing8,
-    left: SIZES.spacing8,
-    paddingHorizontal: SIZES.spacing8,
-    paddingVertical: SIZES.spacing4,
-    borderRadius: SIZES.radiusSm,
-  },
-  badgeText: {
-    fontSize: SIZES.xs,
-    ...FONTS.bold,
-  },
-  productInfo: {
-    padding: SIZES.spacing12,
-  },
-  productName: {
-    fontSize: SIZES.sm,
-    ...FONTS.semiBold,
-    color: COLORS.text,
-    marginBottom: SIZES.spacing4,
-  },
-  productDesc: {
-    fontSize: SIZES.xs,
-    color: COLORS.textSecondary,
-    marginBottom: SIZES.spacing8,
-  },
-  productPrice: {
-    fontSize: SIZES.sm,
-    ...FONTS.bold,
-    color: COLORS.primary,
-  },
-  searchWrap: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginHorizontal: SIZES.spacing16,
-    marginBottom: SIZES.spacing12,
-    paddingHorizontal: SIZES.spacing14,
-    paddingVertical: SIZES.spacing8,
-    borderRadius: SIZES.radiusLg,
-    borderWidth: 1,
-    gap: SIZES.spacing10,
-    minHeight: 46,
-  },
-  searchInput: {
-    flex: 1,
-    fontSize: SIZES.base,
-    paddingVertical: 0,
-  },
+
   emptyContainer: {
     alignItems: 'center',
     justifyContent: 'center',
@@ -332,25 +488,48 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   emptyTitle: {
-    fontSize: SIZES.lg,
-    ...FONTS.bold,
+    fontSize: 18,
+    fontWeight: '800',
     marginTop: 8,
   },
   emptySub: {
-    fontSize: SIZES.sm,
+    fontSize: 13,
     textAlign: 'center',
   },
   resetBtn: {
     marginTop: 12,
-    backgroundColor: COLORS.primary,
     paddingHorizontal: 20,
     paddingVertical: 10,
-    borderRadius: SIZES.radiusFull,
+    borderRadius: 20,
   },
   resetBtnText: {
-    color: COLORS.white,
-    ...FONTS.semiBold,
-    fontSize: SIZES.sm,
+    color: '#FFFFFF',
+    fontWeight: '700',
+    fontSize: 13,
+  },
+
+  fab: {
+    position: 'absolute',
+    bottom: 80,
+    right: 16,
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderRadius: 28,
+    gap: 8,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 8,
+    elevation: 8,
+    zIndex: 999,
+  },
+  fabText: {
+    color: '#FFFFFF',
+    fontSize: 13,
+    fontWeight: '700',
+    letterSpacing: 0.2,
   },
 });
 

@@ -20,7 +20,16 @@ const SPECS = [
 ];
 
 export default function OrderDetailScreen({ route, navigation }) {
-  const { order } = route.params;
+  const order = route?.params?.order || {
+    id: 'VND-2026-001',
+    product: 'VindSol Pro 15kW',
+    date: '28 Jul 2026',
+    status: 'Delivered',
+    price: '₹1,24,500',
+    capacity: '15 kW',
+    category: 'Completed',
+    model: 'VS-PRO-15',
+  };
   const sc       = STATUS_CONFIG[order.status];
   const stepIdx  = STEP_INDEX[order.status] ?? 0;
   const isCancelled = order.status === 'Cancelled';

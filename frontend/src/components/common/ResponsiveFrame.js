@@ -16,7 +16,11 @@ import {
   Platform,
   useWindowDimensions,
   Text,
+  Image,
 } from 'react-native';
+
+const VINDSOL_LOGO = require('../../../assets/vindsol_logo.png');
+const VINDSOL_BRAND_LOGO = require('../../../assets/vindsol_brand_logo.png');
 
 // Phone frame dimensions (iPhone 14 Pro-like)
 const FRAME_W  = 390;
@@ -90,18 +94,18 @@ const Backdrop = ({ children }) => {
 // ─── Branding watermark below the frame ───────────────────────────────────────
 const Watermark = () => (
   <View style={wm.container}>
-    <Text style={wm.logo}>VINDSOL</Text>
+    <Image source={VINDSOL_BRAND_LOGO} style={wm.logoImg} resizeMode="contain" />
     <Text style={wm.tagline}>Heat Pump Solutions</Text>
   </View>
 );
 
 const wm = StyleSheet.create({
-  container: { alignItems: 'center', marginTop: 20 },
-  logo: {
-    color: 'rgba(255,255,255,0.9)',
-    fontSize: 18,
-    fontWeight: '800',
-    letterSpacing: 4,
+  container: { alignItems: 'center', marginTop: 16 },
+  logoImg: {
+    width: 150,
+    height: 38,
+    marginBottom: 4,
+    tintColor: '#FFFFFF',
   },
   tagline: {
     color: 'rgba(255,255,255,0.55)',

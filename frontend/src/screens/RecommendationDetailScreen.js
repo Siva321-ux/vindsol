@@ -8,6 +8,7 @@ import { COLORS, FONTS, SIZES, SHADOWS } from '../theme/theme';
 import { useTheme } from '../context/ThemeContext';
 import { exportCommercialPDF } from '../services/pdfGenerator';
 import { VCHP_GLOBAL_SPECS, VCHP_FEATURES, VCHP_PROTECTIONS } from '../data/mockData';
+import { RecommendationReasoningView } from '../components';
 
 export default function RecommendationDetailScreen({ route, navigation }) {
   const { colors } = useTheme();
@@ -111,6 +112,21 @@ export default function RecommendationDetailScreen({ route, navigation }) {
             </View>
           </View>
         </View>
+
+        {/* ── Recommendation Reasoning & Enterprise UX Block ── */}
+        <RecommendationReasoningView
+          requiredKW={calcResult?.requiredKW || (totalOutputKW * 0.98).toFixed(2)}
+          installedKW={totalOutputKW}
+          optionTitle={title || 'Recommended Configuration'}
+          badgeText={badge || 'Single Unit'}
+          copVal={model?.cop || '4.30'}
+          calcBreakdown={{
+            totalKcal: calcResult?.energyKcalHr,
+            totalKWH: calcResult?.dailyKWh,
+            workingHours: calcResult?.workingHours || 7.5,
+          }}
+          type="commercial"
+        />
 
         {/* ── Engineering Specification Breakdown Table ── */}
         <View style={[styles.cardSection, { backgroundColor: colors.card, borderColor: colors.borderLight }]}>

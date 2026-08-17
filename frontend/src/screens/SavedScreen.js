@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, Text, StyleSheet, SafeAreaView, FlatList, TouchableOpacity } from 'react-native';
+import { View, Text, StyleSheet, SafeAreaView, FlatList, TouchableOpacity, Image } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { COLORS, SIZES, FONTS, SHADOWS } from '../theme/theme';
 import { useSaved } from '../context/SavedContext';
@@ -40,8 +40,14 @@ const SavedScreen = ({ navigation }) => {
         activeOpacity={0.88}
       >
         <View style={[styles.imageContainer, { backgroundColor: colors.primarySurface }]}>
-          <Text style={[styles.placeholderText, { color: colors.primary }]}>VINDSOL</Text>
-          <MaterialCommunityIcons name="air-conditioner" size={28} color={colors.primary} />
+          {item.image ? (
+            <Image source={item.image} style={styles.savedProductImg} resizeMode="contain" />
+          ) : (
+            <>
+              <Text style={[styles.placeholderText, { color: colors.primary }]}>VINDSOL</Text>
+              <MaterialCommunityIcons name="air-conditioner" size={28} color={colors.primary} />
+            </>
+          )}
         </View>
         <View style={styles.itemInfo}>
           <Text style={[styles.itemName, { color: colors.text }]} numberOfLines={1}>{name}</Text>
@@ -163,6 +169,12 @@ const styles = StyleSheet.create({
     backgroundColor: '#F0F7F2',
     alignItems: 'center',
     justifyContent: 'center',
+    overflow: 'hidden',
+    padding: 4,
+  },
+  savedProductImg: {
+    width: '100%',
+    height: '100%',
   },
   placeholderText: {
     fontSize: 9,

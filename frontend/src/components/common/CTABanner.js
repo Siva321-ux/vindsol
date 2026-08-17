@@ -1,32 +1,38 @@
 import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import theme from '../../theme/theme';
+import { useTheme } from '../../context/ThemeContext';
 
-/**
- * CTABanner Component
- * @param {Object} props
- * @param {string} props.title - Banner title
- * @param {string} props.description - Banner description
- * @param {string} props.buttonText - Button text
- * @param {function} props.onPress - Button press handler
- */
 const CTABanner = ({ title, description, buttonText, onPress }) => {
+  const { colors, isDarkMode } = useTheme();
+
   return (
-    <View style={styles.container}>
+    <View
+      style={[
+        styles.container,
+        {
+          backgroundColor: colors.heroCardBg,
+          borderColor: isDarkMode ? colors.heroCardBorder : 'transparent',
+          borderWidth: isDarkMode ? 1 : 0,
+        },
+      ]}
+    >
       <View style={styles.content}>
-        <Text style={styles.title}>{title}</Text>
-        <Text style={styles.description}>{description}</Text>
+        <Text style={[styles.title, { color: colors.heroCardText }]}>{title}</Text>
+        <Text style={[styles.description, { color: colors.heroCardSub }]}>{description}</Text>
         
-        <TouchableOpacity style={styles.button} onPress={onPress} activeOpacity={0.8}>
-          <Text style={styles.buttonText}>{buttonText}</Text>
-          <MaterialCommunityIcons name="arrow-right" size={theme.SIZES.icon} color={theme.COLORS.primary} />
+        <TouchableOpacity
+          style={[styles.button, { backgroundColor: colors.pillBg }]}
+          onPress={onPress}
+          activeOpacity={0.85}
+        >
+          <Text style={[styles.buttonText, { color: colors.pillText }]}>{buttonText}</Text>
+          <MaterialCommunityIcons name="arrow-right" size={16} color={colors.pillText} />
         </TouchableOpacity>
       </View>
       
       <View style={styles.illustrationContainer}>
-        {/* Abstract representation of checklist/calculator */}
-        <MaterialCommunityIcons name="clipboard-check-outline" size={80} color="rgba(255,255,255,0.2)" />
+        <MaterialCommunityIcons name="solar-power" size={80} color="rgba(255,255,255,0.15)" />
       </View>
     </View>
   );
@@ -34,47 +40,40 @@ const CTABanner = ({ title, description, buttonText, onPress }) => {
 
 const styles = StyleSheet.create({
   container: {
-    backgroundColor: theme.COLORS.primary,
-    borderRadius: theme.SIZES.radiusMd,
-    padding: theme.SIZES.spacing20,
+    borderRadius: 24,
+    padding: 20,
     flexDirection: 'row',
     alignItems: 'center',
     overflow: 'hidden',
     position: 'relative',
-    ...theme.SHADOWS.medium,
   },
   content: {
     flex: 1,
     zIndex: 2,
   },
   title: {
-    ...theme.FONTS.bold,
-    fontSize: theme.SIZES.lg,
-    color: theme.COLORS.white,
-    marginBottom: theme.SIZES.spacing8,
+    fontWeight: '800',
+    fontSize: 18,
+    marginBottom: 6,
   },
   description: {
-    ...theme.FONTS.regular,
-    fontSize: theme.SIZES.sm,
-    color: theme.COLORS.white,
-    opacity: 0.9,
-    marginBottom: theme.SIZES.spacing16,
-    lineHeight: 20,
+    fontWeight: '500',
+    fontSize: 12,
+    lineHeight: 18,
+    marginBottom: 14,
   },
   button: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: theme.COLORS.white,
     alignSelf: 'flex-start',
-    paddingVertical: theme.SIZES.spacing8,
-    paddingHorizontal: theme.SIZES.spacing16,
-    borderRadius: theme.SIZES.radiusFull,
+    paddingVertical: 10,
+    paddingHorizontal: 16,
+    borderRadius: 20,
   },
   buttonText: {
-    ...theme.FONTS.semiBold,
-    fontSize: theme.SIZES.sm,
-    color: theme.COLORS.primary,
-    marginRight: theme.SIZES.spacing4,
+    fontWeight: '700',
+    fontSize: 12,
+    marginRight: 6,
   },
   illustrationContainer: {
     position: 'absolute',
