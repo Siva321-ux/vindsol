@@ -19,3 +19,8 @@ export { default as ToggleButton }   from './common/ToggleButton';
 export { default as Header }        from './common/Header';
 export { default as ErrorBoundary, withErrorBoundary } from './common/ErrorBoundary';
 export { default as RecommendationReasoningView } from './common/RecommendationReasoningView';
+export { FloatingSizingBadge } from './common/SizingToolCard';
+export { default as FloatingCompareBar } from './common/FloatingCompareBar';
+export { default as VaioSpecTable, VAIO_SPEC_DATA } from './common/VaioSpecTable';
+
+

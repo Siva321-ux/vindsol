@@ -9,6 +9,7 @@ import { COLORS, FONTS, SIZES, SHADOWS } from '../theme/theme';
 import { PRODUCTS, WHY_SELECTED_REASONS, VCHP_GLOBAL_SPECS, VCHP_FEATURES, VCHP_PROTECTIONS } from '../data/mockData';
 import ProductCard from '../components/common/ProductCard';
 import { useTheme } from '../context/ThemeContext';
+import { useReports } from '../context/ReportsContext';
 import { exportCommercialPDF } from '../services/pdfGenerator';
 import { RecommendationReasoningView } from '../components';
 
@@ -17,7 +18,7 @@ const VCHPModelCard = ({ model, label = 'Recommended', onPress }) => {
   const { colors } = useTheme();
   if (!model) return null;
   const specs = [
-    { icon: 'lightning-bolt',   label: 'Heating Capacity', value: `${model.heatingCapacityKW} kW` },
+    { icon: 'lightning-bolt',   label: 'System kW Capability', value: `${model.heatingCapacityKW} kW` },
     { icon: 'fire',             label: 'BTU',              value: `${model.heatingCapacityBTU?.toLocaleString() || model.heatingCapacityBTU} BTU/hr` },
     { icon: 'leaf',             label: 'COP',              value: model.cop },
     { icon: 'power-plug',       label: 'Power Input',      value: `${model.powerKW} kW` },
@@ -103,12 +104,20 @@ const CalcSummary = ({ result }) => {
 
 // ─── Main ResultScreen ─────────────────────────────────────────────────────────
 const ResultScreen = () => {
-  const navigation  = useNavigation();
+  const { colors } = useTheme();
+  const { saveReport } = useReports();
   const route       = useRoute();
-  const { colors }  = useTheme();
+  const navigation  = useNavigation();
   const calcResult  = route.params?.calcResult;
   const type        = route.params?.type || 'generic';
   const isCommercial = type === 'commercial' && calcResult;
+
+  const handleExportPDF = () => {
+    if (calcResult) {
+      saveReport(calcResult);
+    }
+    navigation.navigate('DownloadsScreen', { initialTab: 'reports' });
+  };
 
   // For generic (non-commercial) use legacy display
   const requiredCapacity = calcResult?.requiredKW
@@ -131,11 +140,11 @@ const ResultScreen = () => {
         </Text>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
           {isCommercial && (
-            <TouchableOpacity style={styles.headerButton} onPress={() => exportCommercialPDF(calcResult)}>
+            <TouchableOpacity style={styles.headerButton} onPress={handleExportPDF}>
               <MaterialCommunityIcons name="file-pdf-box" size={26} color={colors.primary} />
             </TouchableOpacity>
           )}
-          <TouchableOpacity style={styles.headerButton} onPress={() => navigation.navigate('DownloadsScreen')}>
+          <TouchableOpacity style={styles.headerButton} onPress={() => navigation.navigate('DownloadsScreen', { initialTab: 'reports' })}>
             <MaterialCommunityIcons name="folder-download-outline" size={24} color={colors.primary} />
           </TouchableOpacity>
         </View>
@@ -164,14 +173,14 @@ const ResultScreen = () => {
             <TouchableOpacity
               style={[styles.pdfBannerCard, { backgroundColor: '#0B7A3E' }]}
               activeOpacity={0.88}
-              onPress={() => exportCommercialPDF(calcResult)}
+              onPress={handleExportPDF}
             >
               <MaterialCommunityIcons name="file-pdf-box" size={28} color="#FFFFFF" />
               <View style={{ flex: 1 }}>
                 <Text style={{ color: '#FFFFFF', fontWeight: '700', fontSize: 14 }}>Export PDF Engineering Report</Text>
-                <Text style={{ color: '#E8F5E9', fontSize: 11, marginTop: 2 }}>Download full specification report for {requiredCapacity}</Text>
+                <Text style={{ color: '#E8F5E9', fontSize: 11, marginTop: 2 }}>View & Download specification report for {requiredCapacity}</Text>
               </View>
-              <MaterialCommunityIcons name="download" size={22} color="#FFFFFF" />
+              <MaterialCommunityIcons name="arrow-right" size={22} color="#FFFFFF" />
             </TouchableOpacity>
 
             {/* Calculation breakdown */}
@@ -391,8 +400,8 @@ const styles = StyleSheet.create({
   vchpPrice:      { fontSize: SIZES.sm, color: COLORS.primary, ...FONTS.medium },
   vchpBadge:      { backgroundColor: COLORS.primarySurface, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 20 },
   vchpBadgeText:  { fontSize: 11, ...FONTS.bold, color: COLORS.primary },
-  specsGrid:      { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  specItem:       { width: '47%', flexGrow: 1, backgroundColor: '#F7F8FA', borderRadius: 10, padding: 10, gap: 3 },
+  specsGrid:      { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 8 },
+  specItem:       { width: '48%', backgroundColor: '#F7F8FA', borderRadius: 10, padding: 10, marginBottom: 4 },
   specLabel:      { fontSize: 10, color: COLORS.textSecondary },
   specValue:      { fontSize: SIZES.sm, ...FONTS.semiBold, color: COLORS.text },
 

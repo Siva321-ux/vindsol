@@ -9,12 +9,14 @@ import {
   TextInput,
   ActivityIndicator,
   Alert,
+  Image,
 } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { COLORS, SIZES, FONTS, SHADOWS } from '../theme/theme';
 import { PRODUCTS } from '../data/mockData';
 
 import { useTheme } from '../context/ThemeContext';
+import { useOrders } from '../context/OrdersContext';
 
 const PAYMENT_METHODS = [
   { id: 'upi',     title: 'UPI Payment',         sub: 'Google Pay, PhonePe, Paytm, BHIM', icon: 'qrcode-scan',        color: '#1565C0', bg: '#E3F2FD' },
@@ -25,13 +27,15 @@ const PAYMENT_METHODS = [
 
 export default function PaymentScreen({ route, navigation }) {
   const { colors } = useTheme();
+  const { addOrder } = useOrders();
   const product = route.params?.product || PRODUCTS[0];
-
+  const quantity = route.params?.quantity || 1;
   const name  = product.name || product.model;
   const priceStr = product.price || product.priceRange || '₹4,50,000';
   
   // Calculate price numbers
-  const numericPrice = parseInt(priceStr.replace(/[^0-9]/g, ''), 10) || 450000;
+  const unitPrice = parseInt(priceStr.replace(/[^0-9]/g, ''), 10) || 450000;
+  const numericPrice = unitPrice * quantity;
   const gst = Math.round(numericPrice * 0.18);
   const totalPrice = numericPrice + gst;
 
@@ -39,6 +43,7 @@ export default function PaymentScreen({ route, navigation }) {
   const [upiId, setUpiId]                   = useState('');
   const [address, setAddress]               = useState('Plot 42, Peenya Industrial Area, Bengaluru, KA - 560058');
   const [phone, setPhone]                   = useState('+91 98765 43210');
+  const [isEditingAddress, setIsEditingAddress] = useState(false);
   const [processing, setProcessing]         = useState(false);
 
   const handlePayNow = () => {
@@ -46,27 +51,20 @@ export default function PaymentScreen({ route, navigation }) {
 
     setTimeout(() => {
       setProcessing(false);
-      const newOrder = {
-        id: `VND-2026-${Math.floor(100 + Math.random() * 900)}`,
+      const createdOrder = addOrder({
         product: name,
         model: product.model || name,
-        date: 'Today',
-        status: 'Processing',
-        price: `₹${totalPrice.toLocaleString()}`,
+        category: product.category || 'Active',
+        price: `₹${totalPrice.toLocaleString('en-IN')}`,
+        numericPrice: totalPrice,
         capacity: product.capacity ? `${product.capacity} ${product.capacityUnit || 'kW'}` : `${product.heatingCapacityKW || 20} kW`,
-      };
+        image: product.image || null,
+        address: address,
+        phone: phone,
+      });
 
-      Alert.alert(
-        '🎉 Payment Successful!',
-        `Order #${newOrder.id} has been placed successfully.\nTotal Paid: ₹${totalPrice.toLocaleString()}`,
-        [
-          {
-            text: 'Track Order',
-            onPress: () => navigation.navigate('OrderDetail', { order: newOrder }),
-          },
-        ]
-      );
-    }, 1800);
+      navigation.navigate('OrderSuccess', { order: createdOrder });
+    }, 1200);
   };
 
   return (
@@ -86,7 +84,11 @@ export default function PaymentScreen({ route, navigation }) {
           <Text style={[styles.cardTitle, { color: colors.text }]}>Order Summary</Text>
           <View style={styles.prodRow}>
             <View style={[styles.prodIconWrap, { backgroundColor: colors.primarySurface }]}>
-              <MaterialCommunityIcons name="air-conditioner" size={32} color={colors.primary} />
+              {product.image ? (
+                <Image source={product.image} style={styles.prodImg} resizeMode="contain" />
+              ) : (
+                <MaterialCommunityIcons name="air-conditioner" size={32} color={colors.primary} />
+              )}
             </View>
             <View style={styles.prodInfo}>
               <Text style={[styles.prodName, { color: colors.text }]}>{name}</Text>
@@ -121,15 +123,52 @@ export default function PaymentScreen({ route, navigation }) {
         <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.borderLight, borderWidth: 1 }]}>
           <View style={styles.cardHeaderRow}>
             <Text style={[styles.cardTitle, { color: colors.text }]}>Installation Address</Text>
-            <TouchableOpacity><Text style={[styles.changeLink, { color: colors.primary }]}>Edit</Text></TouchableOpacity>
+            <TouchableOpacity onPress={() => setIsEditingAddress(!isEditingAddress)}>
+              <Text style={[styles.changeLink, { color: colors.primary }]}>{isEditingAddress ? 'Done ✓' : 'Edit'}</Text>
+            </TouchableOpacity>
           </View>
-          <View style={[styles.addressBox, { backgroundColor: colors.surface }]}>
-            <MaterialCommunityIcons name="map-marker" size={20} color={colors.primary} />
-            <View style={styles.addressInfo}>
-              <Text style={[styles.addressText, { color: colors.text }]}>{address}</Text>
-              <Text style={[styles.phoneText, { color: colors.textSecondary }]}>Mobile: {phone}</Text>
+
+          {isEditingAddress ? (
+            <View style={styles.editAddressWrap}>
+              <Text style={[styles.inputLabel, { color: colors.textSecondary }]}>Installation Address Details</Text>
+              <TextInput
+                style={[styles.addressInput, { color: colors.text, borderColor: colors.borderLight, backgroundColor: colors.surface }]}
+                value={address}
+                onChangeText={setAddress}
+                multiline
+                numberOfLines={3}
+                placeholder="Enter complete street & city installation address"
+                placeholderTextColor={colors.textLight}
+              />
+
+              <Text style={[styles.inputLabel, { color: colors.textSecondary, marginTop: 10 }]}>Contact Phone Number</Text>
+              <TextInput
+                style={[styles.phoneInput, { color: colors.text, borderColor: colors.borderLight, backgroundColor: colors.surface }]}
+                value={phone}
+                onChangeText={setPhone}
+                keyboardType="phone-pad"
+                placeholder="Enter mobile phone number"
+                placeholderTextColor={colors.textLight}
+              />
+
+              <TouchableOpacity
+                style={[styles.saveAddressBtn, { backgroundColor: colors.primary }]}
+                onPress={() => setIsEditingAddress(false)}
+                activeOpacity={0.88}
+              >
+                <MaterialCommunityIcons name="check" size={18} color="#FFFFFF" />
+                <Text style={styles.saveAddressBtnText}>Save Address</Text>
+              </TouchableOpacity>
             </View>
-          </View>
+          ) : (
+            <View style={[styles.addressBox, { backgroundColor: colors.surface }]}>
+              <MaterialCommunityIcons name="map-marker" size={20} color={colors.primary} />
+              <View style={styles.addressInfo}>
+                <Text style={[styles.addressText, { color: colors.text }]}>{address}</Text>
+                <Text style={[styles.phoneText, { color: colors.textSecondary }]}>Mobile: {phone}</Text>
+              </View>
+            </View>
+          )}
         </View>
 
         {/* Payment Method Selection */}
@@ -225,7 +264,8 @@ const styles = StyleSheet.create({
   changeLink: { fontSize: SIZES.sm, color: COLORS.primary, ...FONTS.bold },
 
   prodRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 10 },
-  prodIconWrap: { width: 48, height: 48, borderRadius: 12, backgroundColor: COLORS.primarySurface, alignItems: 'center', justifyContent: 'center' },
+  prodIconWrap: { width: 52, height: 52, borderRadius: 12, backgroundColor: COLORS.primarySurface, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  prodImg: { width: '85%', height: '85%' },
   prodInfo: { flex: 1 },
   prodName: { fontSize: SIZES.base, ...FONTS.bold, color: COLORS.text },
   prodSub: { fontSize: SIZES.xs, color: COLORS.textSecondary },
@@ -242,6 +282,13 @@ const styles = StyleSheet.create({
   addressInfo: { flex: 1 },
   addressText: { fontSize: SIZES.sm, color: COLORS.text, lineHeight: 18 },
   phoneText: { fontSize: SIZES.xs, color: COLORS.textSecondary, marginTop: 4 },
+
+  editAddressWrap: { marginTop: 8 },
+  inputLabel: { fontSize: 11, fontWeight: '700', letterSpacing: 0.3, marginBottom: 4 },
+  addressInput: { borderRadius: 12, borderWidth: 1, padding: 12, fontSize: 13, minHeight: 65, textAlignVertical: 'top' },
+  phoneInput: { borderRadius: 12, borderWidth: 1, padding: 12, fontSize: 13, height: 44 },
+  saveAddressBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', borderRadius: 12, paddingVertical: 10, marginTop: 10, gap: 6 },
+  saveAddressBtnText: { color: '#FFFFFF', fontSize: 13, fontWeight: '700' },
 
   methodItem: {
     flexDirection: 'row',

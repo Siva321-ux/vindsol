@@ -350,9 +350,20 @@ export default function CommercialSizingSheetScreen({ navigation }) {
                       </View>
                       <View style={styles.copBadge}>
                         <Text style={styles.copVal}>{opt.totalOutputKW} kW</Text>
-                        <Text style={styles.copTxt}>Installed</Text>
+                        <Text style={styles.copTxt}>kW Capability</Text>
                       </View>
                     </TouchableOpacity>
+
+                    <View style={{ padding: 12, borderTopWidth: 1, borderTopColor: colors.borderLight, gap: 6 }}>
+                      <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                        <Text style={{ fontSize: 13, color: colors.textSecondary }}>System Specific kW Capability</Text>
+                        <Text style={{ fontSize: 13, color: '#0B7A3E', fontWeight: '800' }}>{opt.totalOutputKW} kW Output</Text>
+                      </View>
+                      <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                        <Text style={{ fontSize: 13, color: colors.textSecondary }}>Unit Configuration</Text>
+                        <Text style={{ fontSize: 13, color: colors.text, fontWeight: '600' }}>{opt.unitsConfig}</Text>
+                      </View>
+                    </View>
                   </View>
                 );
               })}

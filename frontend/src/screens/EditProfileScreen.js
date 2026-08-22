@@ -22,8 +22,8 @@ export default function EditProfileScreen({ navigation, route }) {
   const { user: authUser, updateUser } = useAuth();
   
   const initialUser = route.params?.user || authUser || {
-    name: 'Sivaguru P',
-    email: 'sivaguru.p@vindsol.com',
+    name: 'VindSol User',
+    email: 'user@vindsol.com',
     phone: '+91 98765 43210',
     company: 'VindSol Renewable Systems',
     address: 'Peenya Industrial Area, Bengaluru, Karnataka 560058',
@@ -62,7 +62,7 @@ export default function EditProfileScreen({ navigation, route }) {
   const completionScore = calculateCompletion();
 
   const getInitials = (n) => {
-    if (!n) return 'SP';
+    if (!n) return 'VU';
     const parts = n.trim().split(' ');
     if (parts.length >= 2) {
       return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
@@ -121,7 +121,7 @@ export default function EditProfileScreen({ navigation, route }) {
           <View style={styles.avatarSection}>
             <View style={styles.avatarWrap}>
               <View style={styles.avatarCircle}>
-                <Text style={styles.avatarInitials}>{getInitials(name)}</Text>
+                <Text style={styles.avatarInitials}>{getInitials(initialName)}</Text>
               </View>
               <TouchableOpacity style={[styles.cameraBadge, { backgroundColor: colors.primary }]} activeOpacity={0.85}>
                 <MaterialCommunityIcons name="camera" size={14} color="#FFFFFF" />
@@ -130,7 +130,7 @@ export default function EditProfileScreen({ navigation, route }) {
 
             <View style={styles.userNameBlock}>
               <View style={styles.nameVerifiedRow}>
-                <Text style={[styles.displayName, { color: colors.text }]}>{name || 'Sivaguru P'}</Text>
+                <Text style={[styles.displayName, { color: colors.text }]}>{initialName || 'Sivaguru P'}</Text>
                 <View style={styles.verifiedBadge}>
                   <MaterialCommunityIcons name="check-decagram" size={14} color="#00D084" />
                   <Text style={styles.verifiedBadgeText}>Verified</Text>

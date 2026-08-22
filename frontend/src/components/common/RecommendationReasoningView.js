@@ -23,9 +23,12 @@ export default function RecommendationReasoningView({
   copVal = '4.40',
   calcBreakdown = null, // object containing inputs/formulas, water demand, etc.
   type = 'commercial',
+  recommendations = null,
 }) {
   const { colors } = useTheme();
   const [showBreakdown, setShowBreakdown] = useState(false);
+
+  const recList = recommendations || calcBreakdown?.allRecommendations || null;
 
   const req = parseFloat(requiredKW) || 0;
   const inst = parseFloat(installedKW) || 0;
@@ -64,10 +67,10 @@ export default function RecommendationReasoningView({
           </View>
           <View style={{ flex: 1 }}>
             <Text style={[styles.confidenceTitle, { color: colors.text }]}>
-              Dual-Match Verified • Thermal kW & Water Volume ({accuracy}%)
+              System Specific kW Capability • Dual-Match Verified ({accuracy}%)
             </Text>
             <Text style={[styles.confidenceSub, { color: colors.textSecondary }]}>
-              Selected based on required thermal load ({req} kW) AND required water capacity ({reqWaterL.toLocaleString()} {type === 'pool' ? 'm³' : 'L/day'})
+              Selected based on specific system capability ({inst} kW output) vs required thermal load ({req} kW)
             </Text>
           </View>
         </View>
@@ -90,7 +93,7 @@ export default function RecommendationReasoningView({
           </View>
 
           <View style={[styles.reasonItem, { backgroundColor: colors.surface }]}>
-            <Text style={[styles.reasonLabel, { color: colors.textSecondary }]}>Selected Heat Pump Output</Text>
+            <Text style={[styles.reasonLabel, { color: colors.textSecondary }]}>System Specific kW Capability</Text>
             <Text style={[styles.reasonVal, { color: '#059669', fontWeight: '800' }]}>{inst} kW</Text>
             <Text style={styles.reasonSub}>+{diffPercent}% safety margin</Text>
           </View>
@@ -135,7 +138,7 @@ export default function RecommendationReasoningView({
           {/* Gauge 1: Thermal Capacity (kW) */}
           <View style={{ gap: 4 }}>
             <View style={styles.gaugeHeader}>
-              <Text style={[styles.gaugeSubTitle, { color: colors.textSecondary }]}>⚡ Thermal Heating Load (kW)</Text>
+              <Text style={[styles.gaugeSubTitle, { color: colors.textSecondary }]}>⚡ System Specific kW Capability ({inst} kW)</Text>
               <Text style={[styles.gaugeDiff, { color: '#059669' }]}>Margin: +{diff} kW</Text>
             </View>
 
@@ -149,7 +152,7 @@ export default function RecommendationReasoningView({
                 Required: <Text style={{ color: colors.text, fontWeight: '700' }}>{req} kW</Text>
               </Text>
               <Text style={[styles.gaugeMetric, { color: colors.textSecondary }]}>
-                Installed: <Text style={{ color: '#059669', fontWeight: '800' }}>{inst} kW</Text>
+                kW Capability: <Text style={{ color: '#059669', fontWeight: '800' }}>{inst} kW</Text>
               </Text>
             </View>
           </View>

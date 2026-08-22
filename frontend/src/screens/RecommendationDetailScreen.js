@@ -6,14 +6,29 @@ import {
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { COLORS, FONTS, SIZES, SHADOWS } from '../theme/theme';
 import { useTheme } from '../context/ThemeContext';
+import { useReports } from '../context/ReportsContext';
 import { exportCommercialPDF } from '../services/pdfGenerator';
 import { VCHP_GLOBAL_SPECS, VCHP_FEATURES, VCHP_PROTECTIONS } from '../data/mockData';
 import { RecommendationReasoningView } from '../components';
 
 export default function RecommendationDetailScreen({ route, navigation }) {
   const { colors } = useTheme();
+  const { saveReport } = useReports();
   const option = route.params?.option;
   const calcResult = route.params?.calcResult;
+
+  React.useEffect(() => {
+    if (calcResult) {
+      saveReport(calcResult, option?.title);
+    }
+  }, [calcResult, option]);
+
+  const handlePDFExport = () => {
+    if (calcResult) {
+      saveReport(calcResult, option?.title);
+    }
+    navigation.navigate('DownloadsScreen', { initialTab: 'reports' });
+  };
 
   if (!option) {
     return (
@@ -36,18 +51,18 @@ export default function RecommendationDetailScreen({ route, navigation }) {
 
   const {
     title,
-    strategy,
-    badge,
+    strategy = 'System Strategy',
+    badge = 'Recommended',
     badgeColor = '#0B7A3E',
     model,
     hybridModel2,
     isHybrid,
-    unitsConfig,
-    totalOutputKW,
+    unitsConfig = '1 Unit',
+    totalOutputKW = 0,
     inputKW,
-    totalInputKW,
-    storageTanksCount,
-    tankCapacityLiters,
+    totalInputKW = 0,
+    storageTanksCount = 1,
+    tankCapacityLiters = 1000,
   } = option;
 
   return (
@@ -61,7 +76,7 @@ export default function RecommendationDetailScreen({ route, navigation }) {
           <Text style={[styles.headerTitle, { color: colors.text }]} numberOfLines={1}>{title}</Text>
           <Text style={[styles.headerSubtitle, { color: colors.textSecondary }]}>Dedicated System Specification View</Text>
         </View>
-        <TouchableOpacity style={styles.pdfHeaderIcon} onPress={() => exportCommercialPDF(calcResult)}>
+        <TouchableOpacity style={styles.pdfHeaderIcon} onPress={handlePDFExport}>
           <MaterialCommunityIcons name="file-pdf-box" size={26} color={colors.primary} />
         </TouchableOpacity>
       </View>
@@ -97,7 +112,7 @@ export default function RecommendationDetailScreen({ route, navigation }) {
           {/* Stats Bar */}
           <View style={styles.heroStatsRow}>
             <View style={styles.statBox}>
-              <Text style={styles.statLabel}>Total Capacity</Text>
+              <Text style={styles.statLabel}>System kW Capability</Text>
               <Text style={styles.statVal}>{totalOutputKW} kW</Text>
             </View>
             <View style={styles.statDivider} />
@@ -136,6 +151,13 @@ export default function RecommendationDetailScreen({ route, navigation }) {
           </View>
 
           <View style={styles.specTable}>
+            <View style={styles.specRow}>
+              <Text style={[styles.specKey, { color: colors.textSecondary }]}>System Specific kW Capability:</Text>
+              <Text style={[styles.specVal, { color: '#059669', fontWeight: '800' }]}>
+                {totalOutputKW} kW Output ({totalInputKW} kW Input)
+              </Text>
+            </View>
+
             <View style={styles.specRow}>
               <Text style={[styles.specKey, { color: colors.textSecondary }]}>Heat Pump Unit(s):</Text>
               <Text style={[styles.specVal, { color: colors.text }]}>
@@ -236,14 +258,14 @@ export default function RecommendationDetailScreen({ route, navigation }) {
         <TouchableOpacity
           style={[styles.pdfReportCard, { backgroundColor: '#0B7A3E' }]}
           activeOpacity={0.88}
-          onPress={() => exportCommercialPDF(calcResult)}
+          onPress={handlePDFExport}
         >
           <MaterialCommunityIcons name="file-pdf-box" size={32} color="#FFFFFF" />
           <View style={{ flex: 1 }}>
-            <Text style={styles.pdfReportTitle}>Download PDF Specification Report</Text>
-            <Text style={styles.pdfReportSub}>Official VindSol engineering datasheet for {title}</Text>
+            <Text style={styles.pdfReportTitle}>Save & View PDF Specification Report</Text>
+            <Text style={styles.pdfReportSub}>Saved to PDF Downloads • {title}</Text>
           </View>
-          <MaterialCommunityIcons name="download" size={24} color="#FFFFFF" />
+          <MaterialCommunityIcons name="arrow-right" size={24} color="#FFFFFF" />
         </TouchableOpacity>
 
         {/* ── Sticky Bottom Back Action Button ── */}

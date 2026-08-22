@@ -13,8 +13,11 @@ import {
 import { MaterialCommunityIcons, Feather } from '@expo/vector-icons';
 import { COLORS, SIZES, FONTS, SHADOWS } from '../theme/theme';
 import { useSaved } from '../context/SavedContext';
+import { useCompare } from '../context/CompareContext';
+import { useCart } from '../context/CartContext';
 import { PRODUCTS, VCHP_GLOBAL_SPECS, PRODUCT_DOCUMENTS } from '../data/mockData';
 import { useTheme } from '../context/ThemeContext';
+import { exportProductCatalogPDF } from '../services/pdfGenerator';
 
 const { width } = Dimensions.get('window');
 
@@ -22,9 +25,12 @@ export default function ProductDetailScreen({ route, navigation }) {
   const { colors, isDarkMode } = useTheme();
   const product = route.params?.product || PRODUCTS[0];
   const { isSaved, toggleSave } = useSaved();
+  const { isComparing, toggleCompare, setCompareProducts } = useCompare();
+  const { addToCart, cartCount } = useCart();
 
   const pId = product.id || product.model;
   const saved = isSaved(pId);
+  const inCompare = isComparing(pId);
 
   const name        = product.name || product.model;
   const capacity    = product.capacity ? `${product.capacity} ${product.capacityUnit || 'kW'}` : `${product.heatingCapacityKW || '15'} kW`;
@@ -34,18 +40,20 @@ export default function ProductDetailScreen({ route, navigation }) {
   const refrigerant = product.refrigerant || VCHP_GLOBAL_SPECS.refrigerant || 'R32';
 
   const [activeImageIndex, setActiveImageIndex] = useState(0);
+  const [quantity, setQuantity] = useState(1);
   const [cartAdded, setCartAdded] = useState(false);
 
   const handleAddToCart = () => {
+    addToCart(product, quantity);
     setCartAdded(true);
-    Alert.alert('Added to Cart', `${name} has been added to your equipment cart.`, [
-      { text: 'View Cart', onPress: () => navigation.navigate('SavedTab') },
+    Alert.alert('🛒 Added to Cart!', `${quantity}x ${name} has been added to your equipment cart.`, [
+      { text: 'View Cart', onPress: () => navigation.navigate('Cart') },
       { text: 'Continue Shopping' },
     ]);
   };
 
   const handleBuyNow = () => {
-    navigation.navigate('Payment', { product });
+    navigation.navigate('Payment', { product, quantity });
   };
 
   const handleGetQuote = () => {
@@ -60,13 +68,30 @@ export default function ProductDetailScreen({ route, navigation }) {
           <Feather name="arrow-left" size={22} color={colors.text} />
         </TouchableOpacity>
         <Text style={[styles.headerTitle, { color: colors.text }]} numberOfLines={1}>{name}</Text>
-        <TouchableOpacity onPress={() => toggleSave(product)} style={styles.headerBtn} activeOpacity={0.7}>
-          <MaterialCommunityIcons
-            name={saved ? 'bookmark' : 'bookmark-outline'}
-            size={22}
-            color={saved ? colors.primary : colors.text}
-          />
-        </TouchableOpacity>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+          <TouchableOpacity onPress={() => toggleCompare(product)} style={styles.headerBtn} activeOpacity={0.7}>
+            <MaterialCommunityIcons
+              name="swap-horizontal"
+              size={22}
+              color={inCompare ? '#00D084' : colors.text}
+            />
+          </TouchableOpacity>
+          <TouchableOpacity onPress={() => toggleSave(product)} style={styles.headerBtn} activeOpacity={0.7}>
+            <MaterialCommunityIcons
+              name={saved ? 'bookmark' : 'bookmark-outline'}
+              size={22}
+              color={saved ? colors.primary : colors.text}
+            />
+          </TouchableOpacity>
+          <TouchableOpacity onPress={() => navigation.navigate('Cart')} style={styles.headerBtn} activeOpacity={0.7}>
+            <MaterialCommunityIcons name="cart-outline" size={22} color={colors.text} />
+            {cartCount > 0 && (
+              <View style={[styles.cartBadge, { backgroundColor: colors.primary }]}>
+                <Text style={styles.cartBadgeText}>{cartCount}</Text>
+              </View>
+            )}
+          </TouchableOpacity>
+        </View>
       </View>
 
       <ScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
@@ -123,13 +148,13 @@ export default function ProductDetailScreen({ route, navigation }) {
           </Text>
 
           <View style={styles.priceRow}>
-            <View>
+            <View style={{ flex: 1, marginRight: 8 }}>
               <Text style={[styles.priceLabel, { color: colors.textSecondary }]}>Starting From</Text>
-              <Text style={[styles.priceValue, { color: isDarkMode ? '#00D084' : '#085F45' }]}>{price}</Text>
+              <Text style={[styles.priceValue, { color: isDarkMode ? '#00D084' : '#085F45' }]} numberOfLines={1}>{price}</Text>
             </View>
 
             <TouchableOpacity style={[styles.quoteBtn, { borderColor: colors.primary }]} onPress={handleGetQuote} activeOpacity={0.8}>
-              <MaterialCommunityIcons name="file-document-outline" size={16} color={colors.primary} />
+              <MaterialCommunityIcons name="file-document-outline" size={15} color={colors.primary} />
               <Text style={[styles.quoteBtnText, { color: colors.primary }]}>Get Official Quote</Text>
             </TouchableOpacity>
           </View>
@@ -241,46 +266,97 @@ export default function ProductDetailScreen({ route, navigation }) {
           </View>
         </View>
 
-        {/* Technical Documentation & PDF System */}
+        {/* ── Compare Systems in Same Category ── */}
+        {(() => {
+          const sameCatItems = PRODUCTS.filter(
+            (p) =>
+              (p.id || p.model) !== pId &&
+              ((p.category && product.category && p.category === product.category) ||
+                ((p.model || '').slice(0, 4).toLowerCase() === (product.model || '').slice(0, 4).toLowerCase()))
+          ).slice(0, 3);
+
+          if (sameCatItems.length === 0) return null;
+
+          return (
+            <View style={styles.sectionWrap}>
+              <View style={styles.sameCatHeaderRow}>
+                <Text style={[styles.sectionLabel, { color: colors.textSecondary }]}>
+                  COMPARE WITH SIMILAR MODELS IN THIS CATEGORY
+                </Text>
+              </View>
+
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10, paddingVertical: 4 }}>
+                {sameCatItems.map((otherItem) => (
+                  <TouchableOpacity
+                    key={otherItem.id || otherItem.model}
+                    style={[styles.sameCatCard, { backgroundColor: colors.card, borderColor: colors.borderLight }]}
+                    onPress={() => {
+                      setCompareProducts([product, otherItem]);
+                      navigation.navigate('ModelComparisonMatrix');
+                    }}
+                    activeOpacity={0.88}
+                  >
+                    <View style={styles.sameCatBadge}>
+                      <MaterialCommunityIcons name="swap-horizontal-bold" size={14} color={colors.primary} />
+                      <Text style={[styles.sameCatBadgeText, { color: colors.primary }]}>Compare Models</Text>
+                    </View>
+
+                    <Text style={[styles.sameCatTitle, { color: colors.text }]} numberOfLines={1}>
+                      {product.model || product.name} vs {otherItem.model || otherItem.name}
+                    </Text>
+
+                    <Text style={[styles.sameCatSub, { color: colors.textSecondary }]}>
+                      {product.capacity ? `${product.capacity} kW` : `${product.heatingCapacityKW || '15'} kW`} vs {otherItem.capacity ? `${otherItem.capacity} kW` : `${otherItem.heatingCapacityKW || '15'} kW`} • COP {product.cop || '4.8'} vs {otherItem.cop || '4.8'}
+                    </Text>
+
+                    <View style={[styles.sameCatBtn, { backgroundColor: colors.primary }]}>
+                      <Text style={styles.sameCatBtnText}>Compare Specs →</Text>
+                    </View>
+                  </TouchableOpacity>
+                ))}
+              </ScrollView>
+            </View>
+          );
+        })()}
+
+
+
+        {/* Technical Documentation & PDF System (Single Official Catalog Card) */}
         <View style={styles.sectionWrap}>
           <Text style={[styles.sectionLabel, { color: colors.textSecondary }]}>TECHNICAL DOCUMENTATION</Text>
           <View style={styles.docsList}>
-            {(PRODUCT_DOCUMENTS[pId] || [
-              { id: `ds-${pId}`, title: `${name} Technical Datasheet`, category: 'Datasheet', fileSize: '1.5 MB', format: 'PDF' },
-              { id: `mn-${pId}`, title: `${name} Installation & User Guide`, category: 'User Guide', fileSize: '2.8 MB', format: 'PDF' },
-              { id: `br-${pId}`, title: 'VindSol Master Commercial Brochure', category: 'Brochure', fileSize: '4.2 MB', format: 'PDF' },
-            ]).map((doc) => (
-              <View key={doc.id} style={[styles.docCard, { backgroundColor: colors.card, borderColor: colors.borderLight }]}>
-                <View style={[styles.docIconWrap, { backgroundColor: colors.primarySurface }]}>
-                  <MaterialCommunityIcons name="file-pdf-box" size={26} color={colors.primary} />
-                </View>
-                <View style={styles.docInfo}>
-                  <Text style={[styles.docTitle, { color: colors.text }]} numberOfLines={1}>{doc.title}</Text>
-                  <View style={styles.docBadgeRow}>
-                    <View style={styles.pdfFormatBadge}>
-                      <Text style={styles.pdfFormatText}>PDF • {doc.fileSize}</Text>
-                    </View>
-                    <Text style={[styles.docMeta, { color: colors.textSecondary }]}>{doc.category}</Text>
+            <View style={[styles.docCard, { backgroundColor: colors.card, borderColor: colors.borderLight }]}>
+              <View style={[styles.docIconWrap, { backgroundColor: colors.primarySurface }]}>
+                <MaterialCommunityIcons name="file-pdf-box" size={28} color={colors.primary} />
+              </View>
+              <View style={styles.docInfo}>
+                <Text style={[styles.docTitle, { color: colors.text }]} numberOfLines={1}>
+                  {name} Official Datasheet & Engineering Catalog
+                </Text>
+                <View style={styles.docBadgeRow}>
+                  <View style={styles.pdfFormatBadge}>
+                    <Text style={styles.pdfFormatText}>PDF • 3.5 MB</Text>
                   </View>
-                </View>
-
-                <View style={styles.docActions}>
-                  <TouchableOpacity
-                    style={[styles.docBtn, { backgroundColor: colors.primarySurface }]}
-                    onPress={() => Alert.alert('View Document', `Opening ${doc.title}...`)}
-                  >
-                    <MaterialCommunityIcons name="eye-outline" size={18} color={colors.primary} />
-                  </TouchableOpacity>
-
-                  <TouchableOpacity
-                    style={[styles.docBtn, { backgroundColor: colors.primarySurface }]}
-                    onPress={() => Alert.alert('Download Complete', `${doc.title} saved to your device.`)}
-                  >
-                    <MaterialCommunityIcons name="download-outline" size={18} color={colors.primary} />
-                  </TouchableOpacity>
+                  <Text style={[styles.docMeta, { color: colors.textSecondary }]}>Official Catalog</Text>
                 </View>
               </View>
-            ))}
+
+              <View style={styles.docActions}>
+                <TouchableOpacity
+                  style={[styles.docBtn, { backgroundColor: colors.primarySurface }]}
+                  onPress={() => exportProductCatalogPDF(product)}
+                >
+                  <MaterialCommunityIcons name="eye-outline" size={20} color={colors.primary} />
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  style={[styles.docBtn, { backgroundColor: colors.primarySurface }]}
+                  onPress={() => exportProductCatalogPDF(product)}
+                >
+                  <MaterialCommunityIcons name="download-outline" size={20} color={colors.primary} />
+                </TouchableOpacity>
+              </View>
+            </View>
           </View>
         </View>
 
@@ -352,14 +428,63 @@ export default function ProductDetailScreen({ route, navigation }) {
 
       {/* Sticky Bottom Action Bar */}
       <View style={[styles.bottomBar, { backgroundColor: colors.card, borderTopColor: colors.borderLight }]}>
-        <TouchableOpacity style={[styles.cartBtn, { backgroundColor: colors.primarySurface }]} onPress={handleAddToCart} activeOpacity={0.85}>
-          <MaterialCommunityIcons name="cart-outline" size={20} color={colors.primary} />
-          <Text style={[styles.cartBtnText, { color: colors.primary }]}>Add to Cart</Text>
+        {/* Quantity Selector Pill */}
+        <View style={[styles.bottomQtyPill, { backgroundColor: isDarkMode ? '#121C17' : '#F1F5F3', borderColor: colors.borderLight }]}>
+          <TouchableOpacity
+            style={[styles.bottomQtyBtn, quantity <= 1 && { opacity: 0.3 }]}
+            onPress={() => {
+              setQuantity((prev) => Math.max(1, prev - 1));
+              setCartAdded(false);
+            }}
+            disabled={quantity <= 1}
+            activeOpacity={0.7}
+          >
+            <MaterialCommunityIcons name="minus" size={16} color={colors.text} />
+          </TouchableOpacity>
+          <Text style={[styles.bottomQtyText, { color: colors.text }]}>{quantity}</Text>
+          <TouchableOpacity
+            style={styles.bottomQtyBtn}
+            onPress={() => {
+              setQuantity((prev) => prev + 1);
+              setCartAdded(false);
+            }}
+            activeOpacity={0.7}
+          >
+            <MaterialCommunityIcons name="plus" size={16} color={colors.text} />
+          </TouchableOpacity>
+        </View>
+
+        {/* Add to Cart Button (Changes color when tapped!) */}
+        <TouchableOpacity
+          style={[
+            styles.cartBtn,
+            cartAdded
+              ? { backgroundColor: isDarkMode ? '#00D084' : '#085F45' }
+              : { backgroundColor: colors.primarySurface }
+          ]}
+          onPress={handleAddToCart}
+          activeOpacity={0.85}
+        >
+          <MaterialCommunityIcons
+            name={cartAdded ? "check-circle" : "cart-outline"}
+            size={18}
+            color={cartAdded ? "#FFFFFF" : colors.primary}
+          />
+          <Text
+            style={[
+              styles.cartBtnText,
+              { color: cartAdded ? "#FFFFFF" : colors.primary }
+            ]}
+            numberOfLines={1}
+          >
+            {cartAdded ? `Added (${quantity})` : 'Add to Cart'}
+          </Text>
         </TouchableOpacity>
 
+        {/* Proceed to Payment Button */}
         <TouchableOpacity style={[styles.buyBtn, { backgroundColor: colors.primary }]} onPress={handleBuyNow} activeOpacity={0.88}>
-          <Text style={styles.buyBtnText}>Proceed to Payment</Text>
-          <MaterialCommunityIcons name="arrow-right" size={18} color="#FFFFFF" />
+          <Text style={styles.buyBtnText} numberOfLines={1}>Proceed to Pay</Text>
+          <MaterialCommunityIcons name="arrow-right" size={16} color="#FFFFFF" />
         </TouchableOpacity>
       </View>
     </SafeAreaView>
@@ -760,45 +885,155 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
 
+  cartBadge: {
+    position: 'absolute',
+    top: -2,
+    right: -4,
+    minWidth: 16,
+    height: 16,
+    borderRadius: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 3,
+  },
+  cartBadgeText: {
+    color: '#FFFFFF',
+    fontSize: 9,
+    fontWeight: '900',
+  },
+
   /* Bottom Bar */
   bottomBar: {
     position: 'absolute',
     bottom: 0,
     left: 0,
     right: 0,
-    paddingHorizontal: 16,
-    paddingTop: 12,
-    paddingBottom: 24,
+    paddingHorizontal: 12,
+    paddingTop: 10,
+    paddingBottom: 20,
     flexDirection: 'row',
-    gap: 10,
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 6,
     borderTopWidth: 1,
     ...SHADOWS.large,
   },
+  bottomQtyPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderRadius: 14,
+    borderWidth: 1,
+    paddingHorizontal: 2,
+    flexShrink: 0,
+  },
+  bottomQtyBtn: {
+    paddingHorizontal: 6,
+    paddingVertical: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  bottomQtyText: {
+    fontSize: 13,
+    fontWeight: '900',
+    minWidth: 16,
+    textAlign: 'center',
+  },
+  qtyCardWrap: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderRadius: 12,
+    borderWidth: 1,
+    paddingHorizontal: 4,
+    paddingVertical: 2,
+  },
+  qtyCardBtn: {
+    padding: 6,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  qtyCardNum: {
+    fontSize: 14,
+    fontWeight: '800',
+    minWidth: 16,
+    textAlign: 'center',
+  },
   cartBtn: {
     flex: 1,
+    flexShrink: 1,
+    minWidth: 0,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 14,
-    borderRadius: 16,
-    gap: 6,
+    paddingVertical: 12,
+    paddingHorizontal: 6,
+    borderRadius: 14,
+    gap: 4,
+    overflow: 'hidden',
   },
   cartBtnText: {
-    fontSize: 13,
+    fontSize: 11.5,
     fontWeight: '800',
+    flexShrink: 1,
   },
   buyBtn: {
-    flex: 1.4,
+    flex: 1.1,
+    flexShrink: 1,
+    minWidth: 0,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 14,
-    borderRadius: 16,
-    gap: 6,
+    paddingVertical: 12,
+    paddingHorizontal: 6,
+    borderRadius: 14,
+    gap: 4,
+    overflow: 'hidden',
   },
   buyBtnText: {
-    fontSize: 13,
+    fontSize: 11.5,
     fontWeight: '800',
     color: '#FFFFFF',
+    flexShrink: 1,
+  },
+
+  /* Same Category Compare Section Styles */
+  sameCatHeaderRow: {
+    marginBottom: 8,
+  },
+  sameCatCard: {
+    width: 240,
+    borderRadius: 18,
+    borderWidth: 1,
+    padding: 14,
+    gap: 6,
+  },
+  sameCatBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+  },
+  sameCatBadgeText: {
+    fontSize: 10,
+    fontWeight: '800',
+    letterSpacing: 0.5,
+  },
+  sameCatTitle: {
+    fontSize: 13,
+    fontWeight: '800',
+  },
+  sameCatSub: {
+    fontSize: 11,
+    fontWeight: '500',
+  },
+  sameCatBtn: {
+    paddingVertical: 7,
+    paddingHorizontal: 12,
+    borderRadius: 12,
+    alignSelf: 'flex-start',
+    marginTop: 4,
+  },
+  sameCatBtnText: {
+    color: '#FFFFFF',
+    fontSize: 11,
+    fontWeight: '800',
   },
 });

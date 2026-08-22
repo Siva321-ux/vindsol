@@ -4,77 +4,13 @@ import {
   Text,
   StyleSheet,
   SafeAreaView,
-  FlatList,
   TouchableOpacity,
   ScrollView,
   Alert,
 } from 'react-native';
 import { MaterialCommunityIcons, Feather } from '@expo/vector-icons';
-import { SIZES, FONTS, SHADOWS } from '../theme/theme';
 import { useTheme } from '../context/ThemeContext';
-
-export const CALCULATIONS = [
-  {
-    id: 'CALC-001',
-    project: 'Villa — Whitefield',
-    type: 'Residential',
-    typeIcon: 'home-outline',
-    date: '07 Aug 2026',
-    inputs: { lpd: '800 LPD', temp: '20° → 60°C', hours: '8 hrs/day' },
-    capacity: '12.5 kW',
-    model: 'VindSol Pro 15kW',
-    efficiency: '94%',
-    annualSavings: '₹32,000/yr',
-    roi: '2.8 Years',
-    status: 'Quotation Sent',
-    stepIndex: 1,
-  },
-  {
-    id: 'CALC-002',
-    project: 'Hotel — MG Road',
-    type: 'Commercial',
-    typeIcon: 'office-building-outline',
-    date: '04 Aug 2026',
-    inputs: { lpd: '5,000 LPD', temp: '18° → 65°C', hours: '12 hrs/day' },
-    capacity: '68.0 kW',
-    model: 'VindSol Commercial 80kW',
-    efficiency: '91%',
-    annualSavings: '₹2,15,000/yr',
-    roi: '2.2 Years',
-    status: 'Converted to Order',
-    stepIndex: 2,
-  },
-  {
-    id: 'CALC-003',
-    project: 'Factory — Peenya',
-    type: 'Industrial',
-    typeIcon: 'factory',
-    date: '01 Aug 2026',
-    inputs: { lpd: '12,000 LPD', temp: '15° → 70°C', hours: '16 hrs/day' },
-    capacity: '140.0 kW',
-    model: 'VindSol Industrial 160kW',
-    efficiency: '89%',
-    annualSavings: '₹5,80,000/yr',
-    roi: '1.9 Years',
-    status: 'Installation Complete',
-    stepIndex: 3,
-  },
-  {
-    id: 'CALC-004',
-    project: 'Apartment — Sarjapur',
-    type: 'Residential',
-    typeIcon: 'home-city-outline',
-    date: '28 Jul 2026',
-    inputs: { lpd: '2,400 LPD', temp: '22° → 60°C', hours: '8 hrs/day' },
-    capacity: '35.0 kW',
-    model: 'VindSol Pro 40kW',
-    efficiency: '93%',
-    annualSavings: '₹95,000/yr',
-    roi: '2.5 Years',
-    status: 'Calculation Saved',
-    stepIndex: 0,
-  },
-];
+import { useReports } from '../context/ReportsContext';
 
 const LIFECYCLE_STEPS = ['Assessment', 'Quotation', 'Order', 'Installation'];
 
@@ -84,18 +20,10 @@ const TYPE_CONFIG = {
   Industrial:  { color: '#6A1B9A', darkColor: '#BA68C8', bg: '#F3E5F5', darkBg: 'rgba(186, 104, 200, 0.15)', icon: 'factory', symbol: '🏭' },
 };
 
-const CalcCard = ({ item, onPress, isDarkMode, colors }) => {
-  const tc = TYPE_CONFIG[item.type] || TYPE_CONFIG.Residential;
+const CalcCard = ({ item, onPress, isDarkMode, colors, viewPdfInViewer, sharePdfReport }) => {
+  const tc = TYPE_CONFIG[item.type] || TYPE_CONFIG.Commercial;
   const typeBg = isDarkMode ? tc.darkBg : tc.bg;
   const typeColor = isDarkMode ? tc.darkColor : tc.color;
-
-  const handleDownloadPDF = () => {
-    Alert.alert('PDF Assessment Generated', `Engineering sizing report for "${item.project}" (#${item.id}) has been prepared for download.`);
-  };
-
-  const handleShare = () => {
-    Alert.alert('Share Assessment', `Link to engineering report for "${item.project}" copied to clipboard.`);
-  };
 
   return (
     <TouchableOpacity
@@ -208,12 +136,12 @@ const CalcCard = ({ item, onPress, isDarkMode, colors }) => {
 
       {/* Engineering Report Action Bar */}
       <View style={[styles.cardActionBar, { borderTopColor: colors.borderLight }]}>
-        <TouchableOpacity style={styles.actionBtn} onPress={handleDownloadPDF}>
+        <TouchableOpacity style={styles.actionBtn} onPress={() => viewPdfInViewer(item.rawReport)}>
           <MaterialCommunityIcons name="file-pdf-box" size={16} color="#E53935" />
           <Text style={[styles.actionBtnText, { color: colors.text }]}>PDF Report</Text>
         </TouchableOpacity>
 
-        <TouchableOpacity style={styles.actionBtn} onPress={handleShare}>
+        <TouchableOpacity style={styles.actionBtn} onPress={() => sharePdfReport(item.rawReport)}>
           <MaterialCommunityIcons name="share-variant-outline" size={16} color={colors.primary} />
           <Text style={[styles.actionBtnText, { color: colors.text }]}>Share</Text>
         </TouchableOpacity>
@@ -229,13 +157,60 @@ const CalcCard = ({ item, onPress, isDarkMode, colors }) => {
 
 export default function MyCalculationsScreen({ navigation }) {
   const { colors, isDarkMode } = useTheme();
+  const { savedReports, viewPdfInViewer, sharePdfReport } = useReports();
   const [filter, setFilter] = useState('All');
 
+  const handleOpenCalculator = () => {
+    if (navigation && typeof navigation.navigate === 'function') {
+      try {
+        navigation.navigate('CalculatorScreen');
+      } catch (err) {
+        try {
+          navigation.navigate('HomeTab', { screen: 'CalculatorScreen' });
+        } catch (err2) {
+          console.warn('Navigation error:', err2);
+        }
+      }
+    }
+  };
+
+  // Convert real saved calculation reports from ReportsContext
+  const formattedCalculations = savedReports.map((r, idx) => {
+    const calc = r.calcResult || {};
+    const reqKW = r.requiredKW || calc.requiredKW || 15;
+    const lpdVal = calc.dailyHotWaterLiters || (calc.flats ? calc.flats * 150 : 1000);
+    const catType = calc.type || (calc.flats ? 'Commercial' : 'Residential');
+
+    return {
+      id: r.id || `CALC-00${idx + 1}`,
+      project: r.title || calc.projectName || `Heat Pump Sizing Assessment`,
+      type: catType,
+      typeIcon: catType === 'Industrial' ? 'factory' : catType === 'Commercial' ? 'office-building-outline' : 'home-outline',
+      date: r.date || 'Today',
+      inputs: {
+        lpd: `${lpdVal} LPD`,
+        temp: `${calc.inletTemp || 20}° → ${calc.targetTemp || 60}°C`,
+        hours: `${calc.heatingHours || 8} hrs/day`,
+      },
+      capacity: `${reqKW} kW`,
+      model: calc.recommendedModel || `VindSol Pro ${reqKW}kW Series`,
+      efficiency: '94%',
+      annualSavings: `₹${(reqKW * 2400).toLocaleString()}/yr`,
+      roi: '2.5 Years',
+      status: 'Calculation Saved',
+      stepIndex: 1,
+      rawReport: r,
+    };
+  });
+
+  const totalKW = formattedCalculations.reduce((sum, item) => sum + parseFloat(item.capacity || 0), 0);
+  const totalSavingsLakh = ((totalKW * 3600) / 100000).toFixed(2);
+
   const counts = {
-    All: CALCULATIONS.length,
-    Residential: CALCULATIONS.filter(c => c.type === 'Residential').length,
-    Commercial: CALCULATIONS.filter(c => c.type === 'Commercial').length,
-    Industrial: CALCULATIONS.filter(c => c.type === 'Industrial').length,
+    All: formattedCalculations.length,
+    Residential: formattedCalculations.filter(c => c.type === 'Residential').length,
+    Commercial: formattedCalculations.filter(c => c.type === 'Commercial').length,
+    Industrial: formattedCalculations.filter(c => c.type === 'Industrial').length,
   };
 
   const filterTabs = [
@@ -245,7 +220,7 @@ export default function MyCalculationsScreen({ navigation }) {
     { label: `🏭 Industrial (${counts.Industrial})`, val: 'Industrial' },
   ];
 
-  const data = CALCULATIONS.filter(c => filter === 'All' || c.type === filter);
+  const filteredData = formattedCalculations.filter(c => filter === 'All' || c.type === filter);
 
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
@@ -266,86 +241,108 @@ export default function MyCalculationsScreen({ navigation }) {
           <View style={styles.scoreTopRow}>
             <View>
               <Text style={[styles.scoreMetaLabel, { color: colors.textSecondary }]}>TOTAL POTENTIAL SAVINGS</Text>
-              <Text style={[styles.scoreTotalText, { color: isDarkMode ? '#00D084' : '#085F45' }]}>₹9.22 Lakh/year</Text>
+              <Text style={[styles.scoreTotalText, { color: isDarkMode ? '#00D084' : '#085F45' }]}>
+                ₹{totalSavingsLakh > 0 ? totalSavingsLakh : '0.00'} Lakh/year
+              </Text>
             </View>
             <View style={styles.scoreBadge}>
               <MaterialCommunityIcons name="calculator-variant-outline" size={14} color="#00D084" />
-              <Text style={styles.scoreBadgeText}>255.5 kW Sized</Text>
+              <Text style={styles.scoreBadgeText}>{totalKW.toFixed(1)} kW Sized</Text>
             </View>
           </View>
 
           <View style={styles.scoreStatsRow}>
             <View style={styles.scoreStatItem}>
-              <Text style={[styles.scoreStatVal, { color: colors.text }]}>4</Text>
+              <Text style={[styles.scoreStatVal, { color: colors.text }]}>{counts.All}</Text>
               <Text style={[styles.scoreStatLab, { color: colors.textSecondary }]}>Projects</Text>
             </View>
             <View style={[styles.scoreStatDivider, { backgroundColor: colors.borderLight }]} />
             <View style={styles.scoreStatItem}>
-              <Text style={[styles.scoreStatVal, { color: colors.text }]}>2</Text>
+              <Text style={[styles.scoreStatVal, { color: colors.text }]}>{counts.Residential}</Text>
               <Text style={[styles.scoreStatLab, { color: colors.textSecondary }]}>Residential</Text>
             </View>
             <View style={[styles.scoreStatDivider, { backgroundColor: colors.borderLight }]} />
             <View style={styles.scoreStatItem}>
-              <Text style={[styles.scoreStatVal, { color: colors.text }]}>1</Text>
+              <Text style={[styles.scoreStatVal, { color: colors.text }]}>{counts.Commercial}</Text>
               <Text style={[styles.scoreStatLab, { color: colors.textSecondary }]}>Commercial</Text>
             </View>
             <View style={[styles.scoreStatDivider, { backgroundColor: colors.borderLight }]} />
             <View style={styles.scoreStatItem}>
-              <Text style={[styles.scoreStatVal, { color: colors.text }]}>1</Text>
+              <Text style={[styles.scoreStatVal, { color: colors.text }]}>{counts.Industrial}</Text>
               <Text style={[styles.scoreStatLab, { color: colors.textSecondary }]}>Industrial</Text>
             </View>
           </View>
         </View>
 
         {/* Category Filter Chips with Icons & Counts */}
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          style={styles.filterScroll}
-          contentContainerStyle={styles.filterContent}
-        >
-          {filterTabs.map(tab => {
-            const isActive = filter === tab.val;
-            return (
-              <TouchableOpacity
-                key={tab.val}
-                style={[
-                  styles.chip,
-                  {
-                    backgroundColor: isActive ? colors.primary : colors.card,
-                    borderColor: isActive ? colors.primary : colors.borderLight,
-                  },
-                ]}
-                onPress={() => setFilter(tab.val)}
-                activeOpacity={0.8}
-              >
-                <Text
+        {formattedCalculations.length > 0 && (
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.filterBarContent}
+          >
+            {filterTabs.map((t) => {
+              const active = filter === t.val;
+              return (
+                <TouchableOpacity
+                  key={t.val}
                   style={[
-                    styles.chipText,
+                    styles.filterChip,
                     {
-                      color: isActive ? '#FFFFFF' : colors.textSecondary,
-                      fontWeight: isActive ? '700' : '600',
+                      backgroundColor: active ? (isDarkMode ? '#00D084' : '#085F45') : colors.card,
+                      borderColor: active ? (isDarkMode ? '#00D084' : '#085F45') : colors.borderLight,
                     },
                   ]}
+                  onPress={() => setFilter(t.val)}
+                  activeOpacity={0.8}
                 >
-                  {tab.label}
-                </Text>
-              </TouchableOpacity>
-            );
-          })}
-        </ScrollView>
+                  <Text
+                    style={[
+                      styles.filterChipText,
+                      { color: active ? '#FFFFFF' : colors.textSecondary, fontWeight: active ? '800' : '600' },
+                    ]}
+                  >
+                    {t.label}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+          </ScrollView>
+        )}
 
-        {/* Calculations Cards List */}
-        <View style={styles.listContainer}>
-          {data.map(item => (
-            <CalcCard
-              key={item.id}
-              item={item}
-              isDarkMode={isDarkMode}
-              colors={colors}
-              onPress={c => navigation.navigate('CalculationDetail', { calc: c })}
-            />
-          ))}
+        {/* Project Calculation Cards List or Empty State */}
+        <View style={{ paddingHorizontal: 16, gap: 16 }}>
+          {filteredData.length > 0 ? (
+            filteredData.map((item) => (
+              <CalcCard
+                key={item.id}
+                item={item}
+                isDarkMode={isDarkMode}
+                colors={colors}
+                onPress={() => viewPdfInViewer(item.rawReport)}
+                viewPdfInViewer={viewPdfInViewer}
+                sharePdfReport={sharePdfReport}
+              />
+            ))
+          ) : (
+            <View style={[styles.emptyBox, { backgroundColor: colors.card, borderColor: colors.borderLight }]}>
+              <View style={[styles.emptyIconBg, { backgroundColor: colors.primarySurface }]}>
+                <MaterialCommunityIcons name="calculator-variant-outline" size={42} color={colors.primary} />
+              </View>
+              <Text style={[styles.emptyTitle, { color: colors.text }]}>No Sizing Calculations Saved Yet</Text>
+              <Text style={[styles.emptySub, { color: colors.textSecondary }]}>
+                Calculations performed using the Sizing Tool will appear here automatically with complete energy assessments and PDF reports.
+              </Text>
+              <TouchableOpacity
+                style={[styles.restoreBtn, { backgroundColor: colors.primary }]}
+                onPress={handleOpenCalculator}
+                activeOpacity={0.88}
+              >
+                <MaterialCommunityIcons name="calculator" size={18} color="#FFFFFF" />
+                <Text style={styles.restoreBtnText}>Open Sizing Calculator</Text>
+              </TouchableOpacity>
+            </View>
+          )}
         </View>
       </ScrollView>
     </SafeAreaView>
@@ -371,7 +368,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   headerTitle: {
-    fontSize: 19,
+    fontSize: 18,
     fontWeight: '800',
     letterSpacing: -0.3,
   },
@@ -380,61 +377,56 @@ const styles = StyleSheet.create({
     marginTop: 1,
   },
 
-  /* Overview Score Card */
+  /* Score Overview Card */
   scoreCard: {
-    marginHorizontal: 16,
-    marginTop: 16,
-    marginBottom: 14,
-    borderRadius: 22,
+    margin: 16,
+    borderRadius: 20,
     borderWidth: 1,
     padding: 16,
-    ...SHADOWS.small,
   },
   scoreTopRow: {
     flexDirection: 'row',
-    alignItems: 'flex-start',
     justifyContent: 'space-between',
+    alignItems: 'flex-start',
     marginBottom: 14,
   },
   scoreMetaLabel: {
     fontSize: 10,
     fontWeight: '800',
     letterSpacing: 0.8,
+    marginBottom: 2,
   },
   scoreTotalText: {
-    fontSize: 24,
+    fontSize: 22,
     fontWeight: '900',
-    marginTop: 2,
   },
   scoreBadge: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(0, 208, 132, 0.12)',
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 14,
     gap: 4,
+    backgroundColor: 'rgba(0, 208, 132, 0.15)',
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 12,
   },
   scoreBadgeText: {
-    color: '#00A86B',
     fontSize: 11,
-    fontWeight: '700',
+    fontWeight: '800',
+    color: '#00D084',
   },
   scoreStatsRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-around',
-    backgroundColor: 'rgba(0, 0, 0, 0.03)',
+    backgroundColor: 'rgba(0,0,0,0.03)',
     borderRadius: 14,
     paddingVertical: 10,
-    paddingHorizontal: 6,
   },
   scoreStatItem: {
-    flex: 1,
     alignItems: 'center',
   },
   scoreStatVal: {
-    fontSize: 14,
+    fontSize: 16,
     fontWeight: '800',
   },
   scoreStatLab: {
@@ -447,60 +439,52 @@ const styles = StyleSheet.create({
     height: 18,
   },
 
-  /* Filters */
-  filterScroll: {
-    flexGrow: 0,
-    marginBottom: 16,
-  },
-  filterContent: {
+  /* Filter Bar */
+  filterBarContent: {
     paddingHorizontal: 16,
     gap: 8,
+    marginBottom: 16,
   },
-  chip: {
+  filterChip: {
     paddingHorizontal: 14,
     paddingVertical: 8,
-    borderRadius: 18,
+    borderRadius: 20,
     borderWidth: 1,
   },
-  chipText: {
+  filterChipText: {
     fontSize: 12,
   },
 
-  /* List & Cards */
-  listContainer: {
-    paddingHorizontal: 16,
-    gap: 16,
-  },
+  /* Card */
   card: {
-    borderRadius: 22,
+    borderRadius: 20,
     borderWidth: 1,
     padding: 16,
-    ...SHADOWS.small,
   },
   cardHeader: {
     flexDirection: 'row',
-    alignItems: 'flex-start',
     justifyContent: 'space-between',
+    alignItems: 'flex-start',
     marginBottom: 12,
   },
   cardTitleWrap: {
     flex: 1,
-    marginRight: 10,
+    paddingRight: 10,
   },
   projectName: {
-    fontSize: 17,
+    fontSize: 16,
     fontWeight: '800',
   },
   dateText: {
     fontSize: 11,
-    marginTop: 3,
+    marginTop: 2,
   },
   typeBadge: {
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 14,
+    paddingVertical: 4,
+    borderRadius: 12,
     gap: 4,
   },
   typeSymbol: {
@@ -508,37 +492,37 @@ const styles = StyleSheet.create({
   },
   typeText: {
     fontSize: 11,
-    fontWeight: '700',
+    fontWeight: '800',
   },
 
-  /* Lifecycle Progress Tracker */
+  /* Lifecycle */
   lifecycleWrap: {
     borderRadius: 14,
-    padding: 10,
-    marginBottom: 12,
+    padding: 12,
+    marginBottom: 14,
   },
   lifecycleHeader: {
     flexDirection: 'row',
-    alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: 8,
+    alignItems: 'center',
+    marginBottom: 10,
   },
   lifecycleTitle: {
-    fontSize: 11,
-    fontWeight: '700',
+    fontSize: 12,
+    fontWeight: '800',
   },
   lifecycleStepText: {
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: '700',
   },
   stepTrackRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 2,
   },
   stepItem: {
     alignItems: 'center',
+    gap: 4,
   },
   stepDot: {
     width: 16,
@@ -546,7 +530,6 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 3,
   },
   stepDotDone: {
     backgroundColor: '#00A86B',
@@ -687,5 +670,47 @@ const styles = StyleSheet.create({
   mainViewLinkText: {
     fontSize: 12,
     fontWeight: '700',
+  },
+
+  /* Empty Box */
+  emptyBox: {
+    borderRadius: 22,
+    borderWidth: 1,
+    padding: 24,
+    alignItems: 'center',
+    gap: 10,
+    marginTop: 20,
+  },
+  emptyIconBg: {
+    width: 64,
+    height: 64,
+    borderRadius: 32,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 4,
+  },
+  emptyTitle: {
+    fontSize: 16,
+    fontWeight: '800',
+  },
+  emptySub: {
+    fontSize: 12,
+    textAlign: 'center',
+    lineHeight: 18,
+    maxWidth: 280,
+  },
+  restoreBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingHorizontal: 16,
+    paddingVertical: 11,
+    borderRadius: 14,
+    marginTop: 6,
+  },
+  restoreBtnText: {
+    color: '#FFFFFF',
+    fontSize: 13,
+    fontWeight: '800',
   },
 });

@@ -14,9 +14,21 @@ import AboutVindSolScreen     from '../screens/AboutVindSolScreen';
 import SettingsScreen         from '../screens/SettingsScreen';
 import EditProfileScreen      from '../screens/EditProfileScreen';
 import DownloadsScreen         from '../screens/DownloadsScreen';
+import CalculatorScreen        from '../screens/CalculatorScreen';
+import CommercialHotWaterCalc  from '../screens/CommercialHotWaterCalc';
+import DomesticHotWaterCalc    from '../screens/DomesticHotWaterCalc';
+import SwimmingPoolCalc        from '../screens/SwimmingPoolCalc';
+import ThermodynamicSolarCalc  from '../screens/ThermodynamicSolarCalc';
+import CustomCapacityCalc      from '../screens/CustomCapacityCalc';
+import CommercialSizingSheetScreen from '../screens/CommercialSizingSheetScreen';
+import ResultScreen            from '../screens/ResultScreen';
+import RecommendationDetailScreen from '../screens/RecommendationDetailScreen';
+import ProductDetailScreen     from '../screens/ProductDetailScreen';
 import ServicesScreen         from '../screens/ServicesScreen';
 import ServiceBookingScreen   from '../screens/ServiceBookingScreen';
 import FAQScreen               from '../screens/FAQScreen';
+import TicketDetailScreen      from '../screens/TicketDetailScreen';
+import MyServiceRequestsScreen from '../screens/MyServiceRequestsScreen';
 
 const Stack = createNativeStackNavigator();
 
@@ -35,9 +47,21 @@ const ProfileStack = () => (
     <Stack.Screen name="AboutVindSol"           component={AboutVindSolScreen} />
     <Stack.Screen name="Settings"               component={SettingsScreen} />
     <Stack.Screen name="DownloadsScreen"       component={DownloadsScreen} />
+    <Stack.Screen name="CalculatorScreen"      component={CalculatorScreen} />
+    <Stack.Screen name="CommercialHotWaterCalc" component={CommercialHotWaterCalc} />
+    <Stack.Screen name="DomesticHotWaterCalc"  component={DomesticHotWaterCalc} />
+    <Stack.Screen name="SwimmingPoolCalc"       component={SwimmingPoolCalc} />
+    <Stack.Screen name="ThermodynamicSolarCalc" component={ThermodynamicSolarCalc} />
+    <Stack.Screen name="CustomCapacityCalc"    component={CustomCapacityCalc} />
+    <Stack.Screen name="CommercialSizingSheetScreen" component={CommercialSizingSheetScreen} />
+    <Stack.Screen name="ResultScreen"          component={ResultScreen} />
+    <Stack.Screen name="RecommendationDetail"  component={RecommendationDetailScreen} />
+    <Stack.Screen name="ProductDetail"         component={ProductDetailScreen} />
     <Stack.Screen name="ServicesScreen"         component={ServicesScreen} />
     <Stack.Screen name="ServiceBookingScreen"   component={ServiceBookingScreen} />
     <Stack.Screen name="FAQScreen"             component={FAQScreen} />
+    <Stack.Screen name="TicketDetail"          component={TicketDetailScreen} />
+    <Stack.Screen name="MyServiceRequestsScreen" component={MyServiceRequestsScreen} />
   </Stack.Navigator>
 );
 

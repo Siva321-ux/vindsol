@@ -1,11 +1,13 @@
 import React from 'react';
 import {
   View, Text, StyleSheet, SafeAreaView,
-  ScrollView, TouchableOpacity,
+  ScrollView, TouchableOpacity, Image, Alert, Linking,
 } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { COLORS, SIZES, FONTS, SHADOWS } from '../theme/theme';
 import { STATUS_CONFIG } from './MyOrdersScreen';
+import { exportOrderInvoicePDF } from '../services/pdfGenerator';
+import { useOrders } from '../context/OrdersContext';
 
 const STEPS = ['Order Placed', 'Confirmed', 'Dispatched', 'In Transit', 'Delivered'];
 const STEP_INDEX = { Processing: 1, Shipped: 3, Delivered: 4, Cancelled: 0 };
@@ -20,7 +22,11 @@ const SPECS = [
 ];
 
 export default function OrderDetailScreen({ route, navigation }) {
-  const order = route?.params?.order || {
+  const { getOrderById } = useOrders();
+  const targetId = route?.params?.orderId || route?.params?.order?.id;
+  const contextOrder = getOrderById(targetId);
+
+  const order = contextOrder || route?.params?.order || {
     id: 'VND-2026-001',
     product: 'VindSol Pro 15kW',
     date: '28 Jul 2026',
@@ -30,9 +36,33 @@ export default function OrderDetailScreen({ route, navigation }) {
     category: 'Completed',
     model: 'VS-PRO-15',
   };
-  const sc       = STATUS_CONFIG[order.status];
-  const stepIdx  = STEP_INDEX[order.status] ?? 0;
+  const sc       = STATUS_CONFIG[order.status] || STATUS_CONFIG.Processing;
+  const stepIdx  = STEP_INDEX[order.status] ?? 1;
   const isCancelled = order.status === 'Cancelled';
+
+  const handleDownloadInvoice = () => {
+    exportOrderInvoicePDF(order);
+  };
+
+  const handleContactSupport = () => {
+    Linking.openURL('tel:18001234567').catch(() =>
+      Alert.alert('VindSol Order Support', 'Call toll-free: 1800-123-4567 or email support@vindsol.com')
+    );
+  };
+
+  const handleReorder = () => {
+    Alert.alert(
+      'Reorder Product',
+      `Would you like to place a new order for ${order.product || order.model}?`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Proceed to Buy',
+          onPress: () => navigation.navigate('Payment', { product: order }),
+        },
+      ]
+    );
+  };
 
   return (
     <SafeAreaView style={styles.container}>
@@ -49,7 +79,11 @@ export default function OrderDetailScreen({ route, navigation }) {
         {/* Product hero */}
         <View style={styles.hero}>
           <View style={styles.heroIcon}>
-            <MaterialCommunityIcons name="air-conditioner" size={52} color={COLORS.primary} />
+            {order.image ? (
+              <Image source={order.image} style={{ width: 52, height: 52, borderRadius: 10 }} resizeMode="contain" />
+            ) : (
+              <MaterialCommunityIcons name="air-conditioner" size={52} color={COLORS.primary} />
+            )}
           </View>
           <View style={styles.heroInfo}>
             <Text style={styles.heroProduct}>{order.product}</Text>
@@ -125,18 +159,18 @@ export default function OrderDetailScreen({ route, navigation }) {
 
         {/* Actions */}
         <View style={styles.actions}>
-          <TouchableOpacity style={styles.invoiceBtn}>
+          <TouchableOpacity style={styles.invoiceBtn} onPress={handleDownloadInvoice} activeOpacity={0.8}>
             <MaterialCommunityIcons name="file-pdf-box" size={20} color={COLORS.primary} />
             <Text style={styles.invoiceBtnText}>Download Invoice</Text>
           </TouchableOpacity>
-          <TouchableOpacity style={styles.supportBtn}>
+          <TouchableOpacity style={styles.supportBtn} onPress={handleContactSupport} activeOpacity={0.8}>
             <MaterialCommunityIcons name="headset" size={20} color={COLORS.textSecondary} />
             <Text style={styles.supportBtnText}>Contact Support</Text>
           </TouchableOpacity>
         </View>
 
         {/* Reorder */}
-        <TouchableOpacity style={styles.reorderBtn} activeOpacity={0.85}>
+        <TouchableOpacity style={styles.reorderBtn} onPress={handleReorder} activeOpacity={0.85}>
           <MaterialCommunityIcons name="refresh" size={20} color="#fff" />
           <Text style={styles.reorderText}>Reorder This Product</Text>
         </TouchableOpacity>

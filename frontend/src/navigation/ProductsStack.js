@@ -16,6 +16,11 @@ import ResultScreen            from '../screens/ResultScreen';
 import RecommendationDetailScreen from '../screens/RecommendationDetailScreen';
 import ModelComparisonMatrix   from '../screens/ModelComparisonMatrix';
 import DownloadsScreen         from '../screens/DownloadsScreen';
+import NotificationsScreen     from '../screens/NotificationsScreen';
+import OrderSuccessScreen      from '../screens/OrderSuccessScreen';
+import OrderDetailScreen      from '../screens/OrderDetailScreen';
+import MyOrdersScreen         from '../screens/MyOrdersScreen';
+import CartScreen             from '../screens/CartScreen';
 
 const Stack = createNativeStackNavigator();
 
@@ -25,6 +30,10 @@ const ProductsStack = () => {
       <Stack.Screen name="ProductsScreen"          component={ProductsScreen} />
       <Stack.Screen name="ProductDetail"           component={ProductDetailScreen} />
       <Stack.Screen name="Payment"                 component={PaymentScreen} />
+      <Stack.Screen name="OrderSuccess"            component={OrderSuccessScreen} />
+      <Stack.Screen name="OrderDetail"             component={OrderDetailScreen} />
+      <Stack.Screen name="MyOrders"                component={MyOrdersScreen} />
+      <Stack.Screen name="Cart"                    component={CartScreen} />
       <Stack.Screen name="CalculatorScreen"        component={CalculatorScreen} />
       <Stack.Screen name="CommercialSizingSheetScreen" component={CommercialSizingSheetScreen} />
       <Stack.Screen name="SwimmingPoolCalc"       component={SwimmingPoolCalc} />
@@ -38,6 +47,7 @@ const ProductsStack = () => {
       <Stack.Screen name="RecommendationDetail"  component={RecommendationDetailScreen} />
       <Stack.Screen name="ModelComparisonMatrix" component={ModelComparisonMatrix} />
       <Stack.Screen name="DownloadsScreen"       component={DownloadsScreen} />
+      <Stack.Screen name="Notifications"         component={NotificationsScreen} />
     </Stack.Navigator>
   );
 };

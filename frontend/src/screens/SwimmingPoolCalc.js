@@ -447,14 +447,14 @@ export default function SwimmingPoolCalc({ navigation }) {
                       </View>
                       <View style={styles.copBadge}>
                         <Text style={styles.copVal}>{opt.totalOutputKW} kW</Text>
-                        <Text style={styles.copTxt}>Installed</Text>
+                        <Text style={styles.copTxt}>kW Capability</Text>
                       </View>
                     </TouchableOpacity>
 
                     <View style={styles.specTable}>
                       <View style={styles.specRow}>
-                        <Text style={[styles.specLabel, { color: colors.textSecondary }]}>Heating Output</Text>
-                        <Text style={[styles.specValue, { color: colors.text }]}>{opt.totalOutputKW} kW Output</Text>
+                        <Text style={[styles.specLabel, { color: colors.textSecondary }]}>System Specific kW Capability</Text>
+                        <Text style={[styles.specValue, { color: '#00695C', fontWeight: '800' }]}>{opt.totalOutputKW} kW Output</Text>
                       </View>
                       <View style={styles.specRow}>
                         <Text style={[styles.specLabel, { color: colors.textSecondary }]}>COP Efficiency</Text>

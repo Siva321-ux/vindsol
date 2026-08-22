@@ -4,6 +4,10 @@ import HomeScreen          from '../screens/HomeScreen';
 import ProductDetailScreen from '../screens/ProductDetailScreen';
 import ModelComparisonMatrix from '../screens/ModelComparisonMatrix';
 import PaymentScreen       from '../screens/PaymentScreen';
+import OrderSuccessScreen  from '../screens/OrderSuccessScreen';
+import OrderDetailScreen   from '../screens/OrderDetailScreen';
+import MyOrdersScreen      from '../screens/MyOrdersScreen';
+import CartScreen          from '../screens/CartScreen';
 import CalculatorScreen       from '../screens/CalculatorScreen';
 import DomesticHotWaterCalc   from '../screens/DomesticHotWaterCalc';
 import SwimmingPoolCalc        from '../screens/SwimmingPoolCalc';
@@ -16,6 +20,9 @@ import ResultScreen            from '../screens/ResultScreen';
 import RecommendationDetailScreen from '../screens/RecommendationDetailScreen';
 import DownloadsScreen         from '../screens/DownloadsScreen';
 import FAQScreen               from '../screens/FAQScreen';
+import NotificationsScreen     from '../screens/NotificationsScreen';
+import TicketDetailScreen      from '../screens/TicketDetailScreen';
+import MyServiceRequestsScreen from '../screens/MyServiceRequestsScreen';
 
 import CommercialSizingSheetScreen from '../screens/CommercialSizingSheetScreen';
 
@@ -41,6 +48,13 @@ const HomeStack = () => {
       <Stack.Screen name="DownloadsScreen"              component={DownloadsScreen} />
       <Stack.Screen name="FAQScreen"                    component={FAQScreen} />
       <Stack.Screen name="Payment"                      component={PaymentScreen} />
+      <Stack.Screen name="OrderSuccess"                 component={OrderSuccessScreen} />
+      <Stack.Screen name="OrderDetail"                  component={OrderDetailScreen} />
+      <Stack.Screen name="MyOrders"                     component={MyOrdersScreen} />
+      <Stack.Screen name="Cart"                         component={CartScreen} />
+      <Stack.Screen name="Notifications"                component={NotificationsScreen} />
+      <Stack.Screen name="TicketDetail"                 component={TicketDetailScreen} />
+      <Stack.Screen name="MyServiceRequestsScreen"      component={MyServiceRequestsScreen} />
     </Stack.Navigator>
   );
 };

@@ -12,6 +12,7 @@ import {
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../context/ThemeContext';
+import { useTickets } from '../context/TicketsContext';
 import Header from '../components/common/Header';
 import Button from '../components/common/Button';
 import { PRODUCTS, VDHP_SERIES, MY_SERVICE_REQUESTS } from '../data/mockData';
@@ -29,9 +30,10 @@ const TIME_SLOTS = [
   '03:00 PM - 06:00 PM',
 ];
 
-const ServiceBookingScreen = ({ route, navigation }) => {
+export default function ServiceBookingScreen({ route, navigation }) {
   const insets = useSafeAreaInsets();
   const { colors, isDarkMode } = useTheme();
+  const { addTicket } = useTickets();
 
   const initialCat = route.params?.category || 'maintenance';
 
@@ -62,21 +64,23 @@ const ServiceBookingScreen = ({ route, navigation }) => {
     setSubmitting(true);
     setTimeout(() => {
       const ticketId = `SRV-2026-${Math.floor(1000 + Math.random() * 9000)}`;
+      const sTypeLabel = SERVICE_TYPES.find((s) => s.id === serviceType)?.label || 'Service Request';
       
       const newTicket = {
         id: ticketId,
-        productName: selectedProduct,
-        serviceType: SERVICE_TYPES.find((s) => s.id === serviceType)?.label || 'Service Request',
-        status: 'Request Received',
-        statusColor: '#00A86B',
-        scheduledDate: preferredDate,
-        timeSlot: preferredSlot,
-        technicianName: 'To Be Assigned',
-        technicianPhone: 'Pending Dispatch',
-        issueDescription: issueDescription,
-        createdAt: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
+        title: sTypeLabel,
+        serviceType: sTypeLabel,
+        systemModel: selectedProduct,
+        systemSerial: `VS-${selectedProduct.replace(/\s+/g, '')}-2026-99`,
+        scheduledVisit: `${preferredDate} (${preferredSlot})`,
+        status: 'Technician Assigned',
+        statusTag: 'In Progress',
+        address: 'Customer Primary Site Address',
+        detail: `Scheduled Visit: ${preferredDate} @ ${preferredSlot}`,
+        issueSummary: issueDescription,
       };
 
+      addTicket(newTicket);
       MY_SERVICE_REQUESTS.unshift(newTicket);
 
       setGeneratedTicketId(ticketId);
@@ -273,10 +277,10 @@ const ServiceBookingScreen = ({ route, navigation }) => {
             </Text>
 
             <Button
-              title="View Service Requests"
+              title="Track Service Progress →"
               onPress={() => {
                 setSuccessModalVisible(false);
-                navigation.navigate('ServicesScreen');
+                navigation.navigate('TicketDetail', { ticketId: generatedTicketId });
               }}
               style={styles.modalBtn}
             />
@@ -359,5 +363,3 @@ const styles = StyleSheet.create({
   modalDesc: { fontSize: 12, textAlign: 'center', lineHeight: 18, marginBottom: 20 },
   modalBtn: { width: '100%' },
 });
-
-export default ServiceBookingScreen;

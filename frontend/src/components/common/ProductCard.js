@@ -5,6 +5,7 @@ import theme from '../../theme/theme';
 import Badge from './Badge';
 import { useSaved } from '../../context/SavedContext';
 import { useTheme } from '../../context/ThemeContext';
+import { useCompare } from '../../context/CompareContext';
 
 // Force Metro Fast Refresh: Bookmark icon replacement verified
 /**
@@ -12,10 +13,12 @@ import { useTheme } from '../../context/ThemeContext';
  */
 const ProductCard = ({ product, onPress, onFavorite, isFavorite: propFavorite, style }) => {
   const { isSaved, toggleSave } = useSaved();
+  const { isComparing, toggleCompare } = useCompare();
   const { colors, isDarkMode } = useTheme();
 
   const pId = product.id || product.model;
   const isFav = propFavorite !== undefined ? propFavorite : isSaved(pId);
+  const inCompare = isComparing(pId);
 
   const handleFavPress = () => {
     if (onFavorite) {
@@ -26,7 +29,7 @@ const ProductCard = ({ product, onPress, onFavorite, isFavorite: propFavorite, s
   };
 
   const handleCompare = () => {
-    Alert.alert('Compare System', `Added "${product.name || product.model}" to your comparison list.`);
+    toggleCompare(product);
   };
 
   const cap = product.capacity
@@ -62,11 +65,18 @@ const ProductCard = ({ product, onPress, onFavorite, isFavorite: propFavorite, s
 
           <View style={styles.topActionsGroup}>
             <TouchableOpacity
-              style={[styles.actionIconBtn, { backgroundColor: colors.card }]}
+              style={[
+                styles.actionIconBtn,
+                { backgroundColor: inCompare ? '#00D084' : colors.card },
+              ]}
               onPress={handleCompare}
               activeOpacity={0.8}
             >
-              <MaterialCommunityIcons name="scale-balance" size={14} color={colors.textSecondary} />
+              <MaterialCommunityIcons
+                name="swap-horizontal"
+                size={16}
+                color={inCompare ? '#051E14' : colors.textSecondary}
+              />
             </TouchableOpacity>
 
             {/* Bookmark Symbol (Replaced Heart) */}

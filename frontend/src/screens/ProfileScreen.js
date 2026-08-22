@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   View,
   Text,
@@ -7,11 +7,17 @@ import {
   ScrollView,
   TouchableOpacity,
   Alert,
+  Modal,
 } from 'react-native';
 import { MaterialCommunityIcons, Feather } from '@expo/vector-icons';
 import { SIZES, FONTS, SHADOWS } from '../theme/theme';
 import { useTheme } from '../context/ThemeContext';
 import { useAuth } from '../context/AuthContext';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useTickets } from '../context/TicketsContext';
+import { useReports } from '../context/ReportsContext';
+import { useSaved } from '../context/SavedContext';
+import { useOrders } from '../context/OrdersContext';
 
 const ROUTE_MAP = {
   services:      'ServicesScreen',
@@ -27,6 +33,15 @@ const ROUTE_MAP = {
 const ProfileScreen = ({ navigation }) => {
   const { colors, isDarkMode } = useTheme();
   const { user, isLoggedIn, logout } = useAuth();
+  const { tickets } = useTickets();
+  const { savedReports } = useReports();
+  const { savedItems } = useSaved();
+  const { orders } = useOrders();
+  const insets = useSafeAreaInsets();
+
+  const requestsCount = tickets ? tickets.length : 0;
+  const calculationsCount = savedReports ? savedReports.length : 0;
+  const productsCount = (orders ? orders.length : 0) + (savedItems ? savedItems.length : 0);
 
   const getGreeting = () => {
     const hour = new Date().getHours();
@@ -36,7 +51,7 @@ const ProfileScreen = ({ navigation }) => {
   };
 
   const getInitials = (name) => {
-    if (!name) return 'SP';
+    if (!name) return 'VU';
     const parts = name.trim().split(' ');
     if (parts.length >= 2) {
       return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
@@ -44,19 +59,16 @@ const ProfileScreen = ({ navigation }) => {
     return name.slice(0, 2).toUpperCase();
   };
 
+  const [logoutModalVisible, setLogoutModalVisible] = useState(false);
+
   const handleLogout = () => {
-    Alert.alert(
-      'Log Out',
-      'Are you sure you want to log out of your VindSol customer portal?',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Log Out',
-          style: 'destructive',
-          onPress: () => logout(),
-        },
-      ]
-    );
+    setLogoutModalVisible(true);
+  };
+
+  const confirmLogout = async () => {
+    setLogoutModalVisible(false);
+    await logout();
+    navigation.navigate('Login');
   };
 
   const quickActions = [
@@ -69,8 +81,8 @@ const ProfileScreen = ({ navigation }) => {
     },
     {
       id: 'register_prod',
-      label: 'Register System',
-      icon: 'plus-circle-outline',
+      label: 'My Orders',
+      icon: 'package-variant-closed',
       color: '#085F45',
       route: 'MyOrders',
     },
@@ -90,32 +102,12 @@ const ProfileScreen = ({ navigation }) => {
     },
   ];
 
-  const registeredProducts = [
-    {
-      id: 'prod-1',
-      name: 'Heat Pump Elite 18kW',
-      model: 'ASHP-18KW • Inverter Monobloc',
-      installedDate: 'Mar 2026',
-      warrantyStatus: 'Warranty Active (thru 2031)',
-      healthStatus: '100% Operational',
-      icon: 'heat-pump-outline',
-    },
-    {
-      id: 'prod-2',
-      name: 'Solar Thermal Panel 300L',
-      model: 'TD-Solar-300L • All-Weather',
-      installedDate: 'Apr 2026',
-      warrantyStatus: 'Warranty Active (thru 2036)',
-      healthStatus: 'Active Solar Heating',
-      icon: 'solar-power-variant-outline',
-    },
-  ];
 
   const resourcesGroup = [
     {
       id: 'downloads',
       title: 'Product Documentation',
-      subtitle: '14 Spec sheets, manuals & schematics',
+      subtitle: 'Catalogs, manuals & sizing reports',
       icon: 'file-pdf-box',
       badgeText: null,
     },
@@ -184,7 +176,9 @@ const ProfileScreen = ({ navigation }) => {
         },
       ]}
       onPress={() => {
-        if (ROUTE_MAP[item.id]) {
+        if (item.id === 'services') {
+          navigation.navigate('ServicesTab');
+        } else if (ROUTE_MAP[item.id]) {
           navigation.navigate(ROUTE_MAP[item.id]);
         }
       }}
@@ -206,14 +200,14 @@ const ProfileScreen = ({ navigation }) => {
     </TouchableOpacity>
   );
 
-  const displayName = isLoggedIn && user?.name ? user.name : 'Sivaguru P';
-  const displayEmail = isLoggedIn && user?.email ? user.email : 'sivaguru.p@vindsol.com';
+  const displayName = isLoggedIn && user?.name ? user.name : 'VindSol User';
+  const displayEmail = isLoggedIn && user?.email ? user.email : 'user@vindsol.com';
 
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 120 }}>
         {/* Top Header */}
-        <View style={[styles.header, { backgroundColor: colors.background }]}>
+        <View style={[styles.header, { backgroundColor: colors.background, paddingTop: Math.max(insets.top + 8, 24) }]}>
           <View>
             <Text style={[styles.headerSub, { color: colors.textSecondary }]}>CUSTOMER PORTAL</Text>
             <Text style={[styles.headerTitle, { color: colors.text }]}>My Account</Text>
@@ -230,9 +224,9 @@ const ProfileScreen = ({ navigation }) => {
         <View style={styles.heroWrapper}>
           <View style={styles.heroCard}>
             <View style={styles.heroTopRow}>
-              <View>
+              <View style={{ flex: 1, marginRight: 8 }}>
                 <Text style={styles.greetingText}>{getGreeting()},</Text>
-                <Text style={styles.heroNameText}>{displayName}</Text>
+                <Text style={styles.heroNameText} numberOfLines={1}>{displayName}</Text>
               </View>
               <View style={styles.customerTypeBadge}>
                 <MaterialCommunityIcons name="check-decagram" size={14} color="#00D084" />
@@ -263,22 +257,38 @@ const ProfileScreen = ({ navigation }) => {
               </View>
             </View>
 
-            {/* Quick Stats Bar */}
+            {/* Real Reactive Quick Stats Bar */}
             <View style={styles.statsBarContainer}>
-              <View style={styles.statBox}>
-                <Text style={styles.statNumber}>3</Text>
-                <Text style={styles.statLabel}>Projects</Text>
-              </View>
+              <TouchableOpacity
+                style={styles.statBox}
+                onPress={() => navigation.navigate('MyCalculations')}
+                activeOpacity={0.7}
+              >
+                <Text style={styles.statNumber}>{calculationsCount}</Text>
+                <Text style={styles.statLabel}>Calculations</Text>
+              </TouchableOpacity>
+
               <View style={styles.statDivider} />
-              <View style={styles.statBox}>
-                <Text style={styles.statNumber}>2</Text>
+
+              <TouchableOpacity
+                style={styles.statBox}
+                onPress={() => navigation.navigate('MyOrders')}
+                activeOpacity={0.7}
+              >
+                <Text style={styles.statNumber}>{productsCount}</Text>
                 <Text style={styles.statLabel}>Products</Text>
-              </View>
+              </TouchableOpacity>
+
               <View style={styles.statDivider} />
-              <View style={styles.statBox}>
-                <Text style={styles.statNumber}>1</Text>
+
+              <TouchableOpacity
+                style={styles.statBox}
+                onPress={() => navigation.navigate('MyServiceRequestsScreen')}
+                activeOpacity={0.7}
+              >
+                <Text style={styles.statNumber}>{requestsCount}</Text>
                 <Text style={styles.statLabel}>Requests</Text>
-              </View>
+              </TouchableOpacity>
             </View>
           </View>
         </View>
@@ -323,113 +333,6 @@ const ProfileScreen = ({ navigation }) => {
         </View>
 
         {/* ============================================================ */}
-        {/* GROUP 1: CUSTOMER SERVICES (Top Money Features as Larger Cards) */}
-        {/* ============================================================ */}
-        <View style={styles.groupHeaderRow}>
-          <Text style={[styles.groupTitle, { color: colors.textSecondary }]}>CUSTOMER SERVICES</Text>
-        </View>
-
-        <View style={styles.featuredCardsStack}>
-          {/* Featured Card 1: After Sales Service with Progress Bar */}
-          <TouchableOpacity
-            style={[styles.featuredCard, { backgroundColor: colors.card, borderColor: colors.borderLight }]}
-            onPress={() => navigation.navigate('ServicesScreen')}
-            activeOpacity={0.88}
-          >
-            <View style={styles.featuredCardHeader}>
-              <View style={styles.featuredIconTitleRow}>
-                <View style={[styles.featuredIconWrap, { backgroundColor: isDarkMode ? 'rgba(0,208,132,0.15)' : '#E6F4F0' }]}>
-                  <MaterialCommunityIcons name="wrench-clock-outline" size={24} color={isDarkMode ? '#00D084' : '#00A86B'} />
-                </View>
-                <View style={{ flex: 1 }}>
-                  <Text style={[styles.featuredTitle, { color: colors.text }]}>After Sales Service</Text>
-                  <Text style={[styles.featuredSub, { color: colors.textSecondary }]}>1 Active Request • Annual Inspection</Text>
-                </View>
-              </View>
-              {renderBadge('● Active Request', 'green')}
-            </View>
-
-            {/* Progress Tracker Widget inside After Sales Card */}
-            <View style={[styles.progressTrackerContainer, { backgroundColor: isDarkMode ? '#0E1713' : '#F4F8F6' }]}>
-              <View style={styles.progressHeaderRow}>
-                <Text style={[styles.progressTitle, { color: colors.text }]}>Service Progress</Text>
-                <Text style={[styles.progressPercent, { color: isDarkMode ? '#00D084' : '#00A86B' }]}>75% Complete</Text>
-              </View>
-
-              {/* Progress Steps Track */}
-              <View style={styles.stepTrackRow}>
-                <View style={styles.stepItem}>
-                  <View style={[styles.stepDot, styles.stepDotDone]}>
-                    <MaterialCommunityIcons name="check" size={10} color="#FFFFFF" />
-                  </View>
-                  <Text style={[styles.stepText, { color: colors.text }]}>Submitted</Text>
-                </View>
-
-                <View style={[styles.stepLine, styles.stepLineDone]} />
-
-                <View style={styles.stepItem}>
-                  <View style={[styles.stepDot, styles.stepDotActive]}>
-                    <View style={styles.stepDotInner} />
-                  </View>
-                  <Text style={[styles.stepText, { color: isDarkMode ? '#00D084' : '#00A86B', fontWeight: '700' }]}>Scheduled</Text>
-                </View>
-
-                <View style={styles.stepLine} />
-
-                <View style={styles.stepItem}>
-                  <View style={[styles.stepDot, styles.stepDotPending]} />
-                  <Text style={[styles.stepText, { color: colors.textLight }]}>Completion</Text>
-                </View>
-              </View>
-
-              <Text style={[styles.progressNoticeText, { color: colors.textSecondary }]}>
-                📅 Appointment confirmed for <Text style={{ fontWeight: '700', color: colors.text }}>18 Aug 2026 (10:00 AM)</Text>
-              </Text>
-            </View>
-          </TouchableOpacity>
-
-          {/* Featured Card 2: My Orders & Warranties */}
-          <TouchableOpacity
-            style={[styles.featuredCard, { backgroundColor: colors.card, borderColor: colors.borderLight }]}
-            onPress={() => navigation.navigate('MyOrders')}
-            activeOpacity={0.88}
-          >
-            <View style={styles.featuredCardHeader}>
-              <View style={styles.featuredIconTitleRow}>
-                <View style={[styles.featuredIconWrap, { backgroundColor: isDarkMode ? 'rgba(33,150,243,0.15)' : '#E3F2FD' }]}>
-                  <MaterialCommunityIcons name="package-variant-closed" size={24} color={isDarkMode ? '#64B5F6' : '#1565C0'} />
-                </View>
-                <View style={{ flex: 1 }}>
-                  <Text style={[styles.featuredTitle, { color: colors.text }]}>My Orders & Warranties</Text>
-                  <Text style={[styles.featuredSub, { color: colors.textSecondary }]}>2 Registered Systems • Full 10-Yr Warranty</Text>
-                </View>
-              </View>
-              {renderBadge('2 Systems', 'blue')}
-            </View>
-          </TouchableOpacity>
-
-          {/* Featured Card 3: Sizing Projects & Calculations */}
-          <TouchableOpacity
-            style={[styles.featuredCard, { backgroundColor: colors.card, borderColor: colors.borderLight }]}
-            onPress={() => navigation.navigate('MyCalculations')}
-            activeOpacity={0.88}
-          >
-            <View style={styles.featuredCardHeader}>
-              <View style={styles.featuredIconTitleRow}>
-                <View style={[styles.featuredIconWrap, { backgroundColor: isDarkMode ? 'rgba(255,152,0,0.15)' : '#FFF3E0' }]}>
-                  <MaterialCommunityIcons name="calculator-variant-outline" size={24} color={isDarkMode ? '#FFB74D' : '#E65100'} />
-                </View>
-                <View style={{ flex: 1 }}>
-                  <Text style={[styles.featuredTitle, { color: colors.text }]}>Sizing Projects</Text>
-                  <Text style={[styles.featuredSub, { color: colors.textSecondary }]}>3 Saved Calculations • Heat Pump & Solar</Text>
-                </View>
-              </View>
-              {renderBadge('3 Saved', 'blue')}
-            </View>
-          </TouchableOpacity>
-        </View>
-
-        {/* ============================================================ */}
         {/* GROUP 2: REGISTERED PRODUCTS */}
         {/* ============================================================ */}
         <View style={styles.groupHeaderRow}>
@@ -440,39 +343,57 @@ const ProfileScreen = ({ navigation }) => {
         </View>
 
         <View style={styles.productsStack}>
-          {registeredProducts.map((prod) => (
-            <TouchableOpacity
-              key={prod.id}
-              style={[styles.productCard, { backgroundColor: colors.card, borderColor: colors.borderLight }]}
-              onPress={() => navigation.navigate('MyOrders')}
-              activeOpacity={0.85}
-            >
-              <View style={styles.productCardHeader}>
-                <View style={[styles.productIconWrap, { backgroundColor: colors.primarySurface }]}>
-                  <MaterialCommunityIcons name={prod.icon} size={22} color={colors.primary} />
+          {orders && orders.length > 0 ? (
+            orders.map((prod) => (
+              <TouchableOpacity
+                key={prod.id}
+                style={[styles.productCard, { backgroundColor: colors.card, borderColor: colors.borderLight }]}
+                onPress={() => navigation.navigate('MyOrders')}
+                activeOpacity={0.85}
+              >
+                <View style={styles.productCardHeader}>
+                  <View style={[styles.productIconWrap, { backgroundColor: colors.primarySurface }]}>
+                    <MaterialCommunityIcons name="air-conditioner" size={22} color={colors.primary} />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={[styles.productName, { color: colors.text }]}>{prod.product || prod.name || prod.model}</Text>
+                    <Text style={[styles.productModel, { color: colors.textSecondary }]}>{prod.model || prod.capacity || 'VindSol Heat Pump Unit'}</Text>
+                  </View>
                 </View>
-                <View style={{ flex: 1 }}>
-                  <Text style={[styles.productName, { color: colors.text }]}>{prod.name}</Text>
-                  <Text style={[styles.productModel, { color: colors.textSecondary }]}>{prod.model}</Text>
-                </View>
-              </View>
 
-              <View style={styles.productBadgesRow}>
-                <View style={[styles.productBadgePill, { backgroundColor: isDarkMode ? 'rgba(0,208,132,0.12)' : '#E6F4F0' }]}>
-                  <MaterialCommunityIcons name="shield-check" size={13} color={isDarkMode ? '#00D084' : '#00A86B'} />
-                  <Text style={[styles.productBadgeText, { color: isDarkMode ? '#00D084' : '#00A86B' }]}>
-                    {prod.warrantyStatus}
-                  </Text>
+                <View style={styles.productBadgesRow}>
+                  <View style={[styles.productBadgePill, { backgroundColor: isDarkMode ? 'rgba(0,208,132,0.12)' : '#E6F4F0' }]}>
+                    <MaterialCommunityIcons name="shield-check" size={13} color={isDarkMode ? '#00D084' : '#00A86B'} />
+                    <Text style={[styles.productBadgeText, { color: isDarkMode ? '#00D084' : '#00A86B' }]}>
+                      {prod.warranty || 'Warranty Active (thru 2031)'}
+                    </Text>
+                  </View>
+                  <View style={[styles.productBadgePill, { backgroundColor: isDarkMode ? 'rgba(255,255,255,0.06)' : '#F4F7F5' }]}>
+                    <View style={styles.greenStatusDot} />
+                    <Text style={[styles.productBadgeText, { color: colors.text }]}>
+                      {prod.status || '100% Operational'}
+                    </Text>
+                  </View>
                 </View>
-                <View style={[styles.productBadgePill, { backgroundColor: isDarkMode ? 'rgba(255,255,255,0.06)' : '#F4F7F5' }]}>
-                  <View style={styles.greenStatusDot} />
-                  <Text style={[styles.productBadgeText, { color: colors.text }]}>
-                    {prod.healthStatus}
-                  </Text>
-                </View>
-              </View>
-            </TouchableOpacity>
-          ))}
+              </TouchableOpacity>
+            ))
+          ) : (
+            <View style={[styles.productCard, { backgroundColor: colors.card, borderColor: colors.borderLight, padding: 20, alignItems: 'center', justifyContent: 'center' }]}>
+              <MaterialCommunityIcons name="package-variant-closed" size={36} color={colors.textSecondary} style={{ marginBottom: 8 }} />
+              <Text style={[styles.productName, { color: colors.text, marginBottom: 4 }]}>No Registered Systems</Text>
+              <Text style={[styles.productModel, { color: colors.textSecondary, textAlign: 'center', marginBottom: 12 }]}>
+                Systems you order or register will appear here with warranty & status telemetry.
+              </Text>
+              <TouchableOpacity
+                style={{ backgroundColor: colors.primary, paddingHorizontal: 16, paddingVertical: 8, borderRadius: 12, flexDirection: 'row', alignItems: 'center', gap: 6 }}
+                onPress={() => navigation.navigate('MyOrders')}
+                activeOpacity={0.88}
+              >
+                <MaterialCommunityIcons name="plus-circle-outline" size={16} color="#FFFFFF" />
+                <Text style={{ color: '#FFFFFF', fontSize: 12, fontWeight: '800' }}>Register / Order System</Text>
+              </TouchableOpacity>
+            </View>
+          )}
         </View>
 
         {/* ============================================================ */}
@@ -497,12 +418,33 @@ const ProfileScreen = ({ navigation }) => {
           {accountGroup.map(renderRowItem)}
         </View>
 
-        {/* Logout Button */}
+        {/* Logout Section */}
         {isLoggedIn ? (
-          <TouchableOpacity style={styles.logoutButton} onPress={handleLogout} activeOpacity={0.8}>
-            <MaterialCommunityIcons name="logout" size={20} color="#EF5350" />
-            <Text style={styles.logoutText}>Log Out of Account</Text>
-          </TouchableOpacity>
+          <View style={{ marginTop: 20 }}>
+            <View style={styles.groupHeaderRow}>
+              <Text style={[styles.groupTitle, { color: colors.textSecondary }]}>ACCOUNT SESSION</Text>
+            </View>
+            <View style={[styles.groupContainerCard, { backgroundColor: colors.card, borderColor: colors.borderLight }]}>
+              <TouchableOpacity
+                style={[styles.menuRow, { backgroundColor: colors.card, borderBottomWidth: 0 }]}
+                onPress={handleLogout}
+                activeOpacity={0.88}
+              >
+                <View style={styles.menuRowLeft}>
+                  <View style={[styles.iconWrap, { backgroundColor: colors.primarySurface }]}>
+                    <MaterialCommunityIcons name="logout" size={20} color={colors.primary} />
+                  </View>
+                  <View style={styles.menuRowText}>
+                    <Text style={[styles.menuTitle, { color: colors.text }]}>Log Out of Account</Text>
+                    <Text style={[styles.menuSub, { color: colors.textSecondary }]}>Sign out of your VindSol session on this device</Text>
+                  </View>
+                </View>
+                <View style={styles.menuRowRight}>
+                  <Feather name="chevron-right" size={18} color={colors.textLight} />
+                </View>
+              </TouchableOpacity>
+            </View>
+          </View>
         ) : (
           <View style={[styles.guestCard, { backgroundColor: colors.card, borderColor: colors.borderLight }]}>
             <Text style={[styles.guestTitle, { color: colors.text }]}>Sign In for Full Access</Text>
@@ -526,6 +468,38 @@ const ProfileScreen = ({ navigation }) => {
           </View>
         )}
       </ScrollView>
+
+      {/* Custom VindSol Log Out Confirmation Modal */}
+      <Modal visible={logoutModalVisible} transparent animationType="fade">
+        <View style={styles.customModalOverlay}>
+          <View style={[styles.customModalCard, { backgroundColor: colors.card, borderColor: colors.borderLight }]}>
+            <View style={[styles.customModalIconWrap, { backgroundColor: 'rgba(239, 83, 80, 0.12)' }]}>
+              <MaterialCommunityIcons name="logout" size={26} color="#EF5350" />
+            </View>
+            <Text style={[styles.customModalTitle, { color: colors.text }]}>Log Out of VindSol</Text>
+            <Text style={[styles.customModalSub, { color: colors.textSecondary }]}>
+              Are you sure you want to log out of your VindSol customer portal on this device?
+            </Text>
+
+            <View style={styles.customModalActionsRow}>
+              <TouchableOpacity
+                style={[styles.customCancelBtn, { borderColor: colors.borderLight }]}
+                onPress={() => setLogoutModalVisible(false)}
+                activeOpacity={0.8}
+              >
+                <Text style={[styles.customCancelBtnText, { color: colors.text }]}>Cancel</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[styles.customConfirmBtn, { backgroundColor: '#EF5350' }]}
+                onPress={confirmLogout}
+                activeOpacity={0.88}
+              >
+                <Text style={styles.customConfirmBtnText}>Log Out</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
     </SafeAreaView>
   );
 };
@@ -606,6 +580,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: 'rgba(0, 208, 132, 0.3)',
     gap: 4,
+    flexShrink: 0,
   },
   customerTypeBadgeText: {
     color: '#00D084',
@@ -1077,6 +1052,76 @@ const styles = StyleSheet.create({
   registerBtnText: {
     fontSize: 14,
     fontWeight: '700',
+  },
+
+  /* Custom VindSol Modal Styles */
+  customModalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.55)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 20,
+  },
+  customModalCard: {
+    width: '100%',
+    maxWidth: 340,
+    borderRadius: 24,
+    borderWidth: 1,
+    padding: 22,
+    alignItems: 'center',
+    gap: 10,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.15,
+    shadowRadius: 12,
+    elevation: 8,
+  },
+  customModalIconWrap: {
+    width: 52,
+    height: 52,
+    borderRadius: 26,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 4,
+  },
+  customModalTitle: {
+    fontSize: 18,
+    fontWeight: '800',
+    textAlign: 'center',
+  },
+  customModalSub: {
+    fontSize: 13,
+    lineHeight: 18,
+    textAlign: 'center',
+    marginBottom: 10,
+  },
+  customModalActionsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    width: '100%',
+    gap: 10,
+  },
+  customCancelBtn: {
+    flex: 1,
+    alignItems: 'center',
+    paddingVertical: 12,
+    borderRadius: 14,
+    borderWidth: 1,
+  },
+  customCancelBtnText: {
+    fontSize: 13.5,
+    fontWeight: '700',
+  },
+  customConfirmBtn: {
+    flex: 1,
+    alignItems: 'center',
+    paddingVertical: 12,
+    borderRadius: 14,
+  },
+  customConfirmBtnText: {
+    color: '#FFFFFF',
+    fontSize: 13.5,
+    fontWeight: '800',
   },
 });
 

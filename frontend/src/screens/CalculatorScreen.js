@@ -16,31 +16,31 @@ import { useTheme } from '../context/ThemeContext';
 export default function CalculatorScreen({ navigation }) {
   const { colors, isDarkMode } = useTheme();
 
-  const [quickLitres, setQuickLitres] = useState('1000');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCat, setSelectedCat] = useState('all');
 
-  // Quick 1-field estimate equation: kW = (Litres * 4.186 * (55 - 15)) / (860 * 6)
-  const calculateQuickKW = (l) => {
-    const litresVal = parseFloat(l) || 0;
-    if (litresVal <= 0) return '0.0';
-    const kw = (litresVal * 4.186 * 40) / (860 * 6);
-    return kw.toFixed(1);
-  };
-
   const handlePress = (id) => {
-    switch (id) {
-      case 'commercial-sheet':
-        navigation.navigate('CommercialSizingSheetScreen');
-        break;
-      case 'swimming-pool':
-        navigation.navigate('SwimmingPoolCalc');
-        break;
-      case 'commercial':
-        navigation.navigate('CommercialHotWaterCalc');
-        break;
-      default:
-        break;
+    try {
+      switch (id) {
+        case 'commercial-sheet':
+          navigation.navigate('CommercialSizingSheetScreen');
+          break;
+        case 'swimming-pool':
+          navigation.navigate('SwimmingPoolCalc');
+          break;
+        case 'domestic':
+          navigation.navigate('DomesticHotWaterCalc');
+          break;
+        case 'solar':
+          navigation.navigate('ThermodynamicSolarCalc');
+          break;
+        case 'commercial':
+        default:
+          navigation.navigate('CommercialHotWaterCalc');
+          break;
+      }
+    } catch (err) {
+      navigation.navigate('CommercialHotWaterCalc');
     }
   };
 
@@ -58,6 +58,18 @@ export default function CalculatorScreen({ navigation }) {
       category: 'commercial',
     },
     {
+      id: 'domestic',
+      title: 'Domestic Residential Heat Pump Calculator',
+      scope: 'Individual Homes, Villas & Apartments',
+      outputs: ['75% Energy Savings', 'Sleek Footprint', 'All-Weather Hot Water'],
+      time: '⏱ 1–2 Mins',
+      recommended: false,
+      icon: 'home-outline',
+      color: '#00A86B',
+      bgColor: 'rgba(0, 208, 132, 0.12)',
+      category: 'domestic',
+    },
+    {
       id: 'swimming-pool',
       title: 'Swimming Pool & Spa Sizing Tool',
       scope: 'Residential Pools, Spa & Hydrotherapy Pools',
@@ -68,6 +80,18 @@ export default function CalculatorScreen({ navigation }) {
       color: '#1565C0',
       bgColor: '#E3F2FD',
       category: 'pool',
+    },
+    {
+      id: 'solar',
+      title: 'Thermodynamic Solar System Sizing',
+      scope: '24/7 Day & Night Solar Harvest',
+      outputs: ['Zero Glass Risk', 'All-Weather Output', 'Solar Savings'],
+      time: '⏱ 2 Mins',
+      recommended: false,
+      icon: 'white-balance-sunny',
+      color: '#E65100',
+      bgColor: '#FFF3E0',
+      category: 'solar',
     },
     {
       id: 'commercial-sheet',
@@ -141,72 +165,7 @@ export default function CalculatorScreen({ navigation }) {
         </View>
       </View>
 
-      {/* Interactive 1-Field Quick Estimator Widget */}
-      <View style={[styles.quickCalcCard, { backgroundColor: colors.card, borderColor: colors.borderLight }]}>
-        <View style={styles.quickHeaderRow}>
-          <View style={styles.quickHeaderLeft}>
-            <MaterialCommunityIcons name="lightning-bolt" size={18} color={colors.primary} />
-            <Text style={[styles.quickTitle, { color: colors.text }]}>1-Field Quick Capacity Estimator</Text>
-          </View>
-          <Text style={[styles.quickBadge, { color: colors.primary }]}>Instant Result</Text>
-        </View>
 
-        <Text style={[styles.quickSub, { color: colors.textSecondary }]}>
-          Enter daily hot water requirement to get an immediate kW capacity estimate:
-        </Text>
-
-        <View style={styles.quickInputRow}>
-          <View style={[styles.quickInputWrap, { backgroundColor: isDarkMode ? '#121C17' : '#F4F7F5', borderColor: colors.borderLight }]}>
-            <TextInput
-              style={[styles.quickInput, { color: colors.text }]}
-              value={quickLitres}
-              onChangeText={setQuickLitres}
-              keyboardType="numeric"
-              placeholder="e.g. 1000"
-              placeholderTextColor={colors.textLight}
-            />
-            <Text style={[styles.quickInputUnit, { color: colors.textSecondary }]}>Litres / Day</Text>
-          </View>
-
-          {/* Quick preset buttons */}
-          <View style={styles.presetsRow}>
-            {['500', '1000', '2500', '5000'].map((p) => (
-              <TouchableOpacity
-                key={p}
-                style={[
-                  styles.presetBtn,
-                  { backgroundColor: quickLitres === p ? colors.primary : (isDarkMode ? '#121C17' : '#F4F7F5') },
-                ]}
-                onPress={() => setQuickLitres(p)}
-              >
-                <Text style={[styles.presetText, { color: quickLitres === p ? '#FFFFFF' : colors.textSecondary }]}>
-                  {p}L
-                </Text>
-              </TouchableOpacity>
-            ))}
-          </View>
-        </View>
-
-        {/* Live Calculation Output Display */}
-        <View style={[styles.quickOutputBox, { backgroundColor: isDarkMode ? 'rgba(0,208,132,0.12)' : '#E6F4F0' }]}>
-          <View style={styles.quickOutputLeft}>
-            <Text style={[styles.quickOutputLabel, { color: colors.textSecondary }]}>Estimated Capacity Required</Text>
-            <Text style={[styles.quickOutputVal, { color: isDarkMode ? '#00D084' : '#085F45' }]}>
-              ~{calculateQuickKW(quickLitres)} kW Heating Output
-            </Text>
-            <Text style={[styles.quickOutputRec, { color: colors.textSecondary }]}>
-              Recommended: VindSol Pro {Math.ceil(parseFloat(calculateQuickKW(quickLitres)) || 15)}kW System
-            </Text>
-          </View>
-          <TouchableOpacity
-            style={[styles.runFullBtn, { backgroundColor: colors.primary }]}
-            onPress={() => navigation.navigate('CommercialHotWaterCalc')}
-            activeOpacity={0.88}
-          >
-            <Text style={styles.runFullBtnText}>Run Full Sheet →</Text>
-          </TouchableOpacity>
-        </View>
-      </View>
 
       {/* Usage Statistics & Assessment Summary Bar */}
       <View style={[styles.statsCard, { backgroundColor: colors.card, borderColor: colors.borderLight }]}>

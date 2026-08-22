@@ -9,8 +9,8 @@ const TOKEN_KEY = 'vindsol_auth_token';
 
 // Seed initial default user if local storage is empty
 const DEFAULT_USER = {
-  name: 'John Doe',
-  email: 'john@example.com',
+  name: 'VindSol User',
+  email: 'user@vindsol.com',
   password: 'password123',
   phone: '+91 98765 43210',
   company: 'VindSol Renewable Systems',
@@ -42,17 +42,14 @@ export const AuthProvider = ({ children }) => {
           setToken(storedToken);
           setIsLoggedIn(true);
         } else {
-          // Default to logged-in demo user if first time launch
-          setUser(DEFAULT_USER);
-          setToken('demo_token_local_2026');
-          setIsLoggedIn(true);
-          await storage.setItem(CURRENT_USER_KEY, JSON.stringify(DEFAULT_USER));
-          await storage.setItem(TOKEN_KEY, 'demo_token_local_2026');
+          setUser(null);
+          setToken(null);
+          setIsLoggedIn(false);
         }
       } catch (err) {
         console.warn('[AuthContext] Storage initialization error:', err);
-        setUser(DEFAULT_USER);
-        setIsLoggedIn(true);
+        setUser(null);
+        setIsLoggedIn(false);
       } finally {
         setLoading(false);
       }
@@ -207,7 +204,36 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
-  // ── 5. LOCAL STORAGE LOGOUT ──
+  // ── 5. GOOGLE AUTHENTICATION ──
+  const googleAuth = async () => {
+    setLoading(true);
+    try {
+      const googleUser = {
+        name: 'Sivaguru P',
+        email: 'sivaguru.p@gmail.com',
+        phone: '+91 98421 88902',
+        company: 'VindSol Renewable Systems',
+        address: 'Peenya Industrial Area, Bengaluru, KA',
+        provider: 'Google',
+      };
+      const localToken = `token_google_${Date.now()}`;
+      setUser(googleUser);
+      setToken(localToken);
+      setIsLoggedIn(true);
+
+      await storage.setItem(CURRENT_USER_KEY, JSON.stringify(googleUser));
+      await storage.setItem(TOKEN_KEY, localToken);
+
+      setLoading(false);
+      return { success: true, user: googleUser };
+    } catch (err) {
+      console.error('[AuthContext] Google Auth error:', err);
+      setLoading(false);
+      return { success: false, message: 'Google authentication failed.' };
+    }
+  };
+
+  // ── 6. LOCAL STORAGE LOGOUT ──
   const logout = async () => {
     try {
       setUser(null);
@@ -229,6 +255,7 @@ export const AuthProvider = ({ children }) => {
         loading,
         login,
         register,
+        googleAuth,
         resetPassword,
         logout,
         updateUser,

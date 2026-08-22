@@ -17,11 +17,11 @@ import {
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useTheme } from '../context/ThemeContext';
 import { useAuth } from '../context/AuthContext';
-import { VINDSOL_LOGO, VINDSOL_BRAND_LOGO } from '../data/mockData';
+import { VINDSOL_BRAND_LOGO } from '../data/mockData';
 
 export default function LoginScreen({ navigation }) {
-  const { colors } = useTheme();
-  const { login, resetPassword } = useAuth();
+  const { colors, isDarkMode } = useTheme();
+  const { login, googleAuth, resetPassword } = useAuth();
 
   const [loginMode, setLoginMode] = useState('email'); // 'email' or 'mobile'
   const [identifier, setIdentifier] = useState('');
@@ -29,12 +29,14 @@ export default function LoginScreen({ navigation }) {
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
   const [loading, setLoading] = useState(false);
+  const [googleLoading, setGoogleLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
 
-  // Forgot Password Modal
   const [forgotModalVisible, setForgotModalVisible] = useState(false);
   const [forgotInput, setForgotInput] = useState('');
   const [forgotLoading, setForgotLoading] = useState(false);
+  const [forgotError, setForgotError] = useState('');
+  const [forgotSuccess, setForgotSuccess] = useState('');
 
   const handleLogin = async () => {
     setErrorMessage('');
@@ -56,18 +58,29 @@ export default function LoginScreen({ navigation }) {
     setLoading(false);
 
     if (result.success) {
-      Alert.alert('Welcome Back!', `Signed in successfully as ${result.user.name}`);
       navigation.navigate('ProfileScreen');
     } else {
       setErrorMessage(result.message || 'Invalid login credentials.');
     }
   };
 
+  const handleGoogleLogin = async () => {
+    setGoogleLoading(true);
+    const result = await googleAuth();
+    setGoogleLoading(false);
+
+    if (result.success) {
+      navigation.navigate('ProfileScreen');
+    } else {
+      setErrorMessage(result.message || 'Failed to authenticate with Google.');
+    }
+  };
+
   const handleDemoLogin = async () => {
-    setIdentifier('john@example.com');
+    setIdentifier('sivaguru.p@vindsol.com');
     setPassword('password123');
     setLoading(true);
-    const result = await login('john@example.com', 'password123', true);
+    const result = await login('sivaguru.p@vindsol.com', 'password123', true);
     setLoading(false);
     if (result.success) {
       navigation.navigate('ProfileScreen');
@@ -75,8 +88,10 @@ export default function LoginScreen({ navigation }) {
   };
 
   const handleForgotSubmit = async () => {
+    setForgotError('');
+    setForgotSuccess('');
     if (!forgotInput.trim()) {
-      Alert.alert('Required', 'Please enter your registered email or mobile number.');
+      setForgotError('Please enter your registered email or mobile number.');
       return;
     }
 
@@ -84,8 +99,16 @@ export default function LoginScreen({ navigation }) {
     const res = await resetPassword(forgotInput.trim(), 'newpassword123');
     setForgotLoading(false);
 
-    setForgotModalVisible(false);
-    Alert.alert('Password Reset', res.message || 'Instructions sent to your account.');
+    if (res.success) {
+      setForgotSuccess(res.message || 'Password reset instructions sent to your account.');
+      setTimeout(() => {
+        setForgotModalVisible(false);
+        setForgotSuccess('');
+        setForgotInput('');
+      }, 1500);
+    } else {
+      setForgotError(res.message || 'Failed to reset password.');
+    }
   };
 
   return (
@@ -99,7 +122,7 @@ export default function LoginScreen({ navigation }) {
           <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
             <MaterialCommunityIcons name="arrow-left" size={24} color={colors.text} />
           </TouchableOpacity>
-          <Text style={[styles.headerTitle, { color: colors.text }]}>Customer Sign In</Text>
+          <Text style={[styles.headerTitle, { color: colors.text }]}>VindSol Customer Sign In</Text>
           <View style={{ width: 24 }} />
         </View>
 
@@ -107,16 +130,42 @@ export default function LoginScreen({ navigation }) {
           {/* Logo & Brand Header */}
           <View style={styles.heroSection}>
             <Image source={VINDSOL_BRAND_LOGO} style={styles.heroBrandLogo} resizeMode="contain" />
-            <Text style={[styles.heroTitle, { color: colors.text }]}>Welcome Back to VindSol</Text>
+            <Text style={[styles.heroTitle, { color: colors.text }]}>Welcome to VindSol</Text>
             <Text style={[styles.heroSubtitle, { color: colors.textSecondary }]}>
-              Access your heat pump products, service requests, and documentation.
+              Access heat pump systems, sizing reports, and official after-sales services.
             </Text>
           </View>
 
           {/* Form Card */}
           <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.borderLight, borderWidth: 1 }]}>
+            {/* Google Sign In Button */}
+            <TouchableOpacity
+              style={[
+                styles.googleBtn,
+                { backgroundColor: isDarkMode ? '#1E2D24' : '#F8FAF9', borderColor: colors.borderLight },
+              ]}
+              onPress={handleGoogleLogin}
+              disabled={googleLoading}
+              activeOpacity={0.88}
+            >
+              {googleLoading ? (
+                <ActivityIndicator color={colors.primary} size="small" />
+              ) : (
+                <>
+                  <MaterialCommunityIcons name="google" size={20} color="#EA4335" />
+                  <Text style={[styles.googleBtnText, { color: colors.text }]}>Continue with Google</Text>
+                </>
+              )}
+            </TouchableOpacity>
+
+            <View style={styles.orDividerRow}>
+              <View style={[styles.orLine, { backgroundColor: colors.borderLight }]} />
+              <Text style={[styles.orText, { color: colors.textSecondary }]}>OR SIGN IN WITH</Text>
+              <View style={[styles.orLine, { backgroundColor: colors.borderLight }]} />
+            </View>
+
             {/* Dual Login Mode Segment */}
-            <View style={[styles.segmentWrap, { backgroundColor: colors.surface }]}>
+            <View style={[styles.segmentWrap, { backgroundColor: isDarkMode ? '#111D17' : '#F4F7F5' }]}>
               <TouchableOpacity
                 style={[
                   styles.segmentBtn,
@@ -135,10 +184,10 @@ export default function LoginScreen({ navigation }) {
                 <Text
                   style={[
                     styles.segmentText,
-                    { color: loginMode === 'email' ? colors.primary : colors.textSecondary },
+                    { color: loginMode === 'email' ? colors.primary : colors.textSecondary, fontWeight: '700' },
                   ]}
                 >
-                  Email Login
+                  Email Address
                 </Text>
               </TouchableOpacity>
 
@@ -160,10 +209,10 @@ export default function LoginScreen({ navigation }) {
                 <Text
                   style={[
                     styles.segmentText,
-                    { color: loginMode === 'mobile' ? colors.primary : colors.textSecondary },
+                    { color: loginMode === 'mobile' ? colors.primary : colors.textSecondary, fontWeight: '700' },
                   ]}
                 >
-                  Mobile Login
+                  Mobile Number
                 </Text>
               </TouchableOpacity>
             </View>
@@ -181,7 +230,7 @@ export default function LoginScreen({ navigation }) {
               <Text style={[styles.inputLabel, { color: colors.text }]}>
                 {loginMode === 'email' ? 'Email Address *' : 'Mobile Number *'}
               </Text>
-              <View style={[styles.inputWrap, { backgroundColor: colors.surface, borderColor: colors.borderLight }]}>
+              <View style={[styles.inputWrap, { backgroundColor: isDarkMode ? '#0F1A14' : '#FAFAFA', borderColor: colors.borderLight }]}>
                 <MaterialCommunityIcons
                   name={loginMode === 'email' ? 'email-outline' : 'phone-outline'}
                   size={20}
@@ -189,8 +238,8 @@ export default function LoginScreen({ navigation }) {
                 />
                 <TextInput
                   style={[styles.input, { color: colors.text }]}
-                  placeholder={loginMode === 'email' ? 'e.g. john@example.com' : 'e.g. +91 98765 43210'}
-                  placeholderTextColor={colors.textLight}
+                  placeholder={loginMode === 'email' ? 'e.g. sivaguru.p@vindsol.com' : 'e.g. +91 98421 88902'}
+                  placeholderTextColor={colors.textSecondary}
                   value={identifier}
                   onChangeText={setIdentifier}
                   keyboardType={loginMode === 'email' ? 'email-address' : 'phone-pad'}
@@ -202,12 +251,12 @@ export default function LoginScreen({ navigation }) {
             {/* Password Input */}
             <View style={styles.inputGroup}>
               <Text style={[styles.inputLabel, { color: colors.text }]}>Password *</Text>
-              <View style={[styles.inputWrap, { backgroundColor: colors.surface, borderColor: colors.borderLight }]}>
+              <View style={[styles.inputWrap, { backgroundColor: isDarkMode ? '#0F1A14' : '#FAFAFA', borderColor: colors.borderLight }]}>
                 <MaterialCommunityIcons name="lock-outline" size={20} color={colors.textSecondary} />
                 <TextInput
                   style={[styles.input, { color: colors.text }]}
                   placeholder="Enter your password"
-                  placeholderTextColor={colors.textLight}
+                  placeholderTextColor={colors.textSecondary}
                   value={password}
                   onChangeText={setPassword}
                   secureTextEntry={!showPassword}
@@ -253,7 +302,7 @@ export default function LoginScreen({ navigation }) {
                 <ActivityIndicator color="#FFFFFF" size="small" />
               ) : (
                 <>
-                  <Text style={styles.submitBtnText}>Sign In</Text>
+                  <Text style={styles.submitBtnText}>Sign In to Account</Text>
                   <MaterialCommunityIcons name="arrow-right" size={18} color="#FFFFFF" />
                 </>
               )}
@@ -272,7 +321,7 @@ export default function LoginScreen({ navigation }) {
 
           {/* Registration Footer Link */}
           <View style={styles.footerRow}>
-            <Text style={[styles.footerText, { color: colors.textSecondary }]}>Don't have an account?</Text>
+            <Text style={[styles.footerText, { color: colors.textSecondary }]}>Don't have a VindSol account?</Text>
             <TouchableOpacity onPress={() => navigation.navigate('Register')}>
               <Text style={[styles.registerLink, { color: colors.primary }]}> Register Now</Text>
             </TouchableOpacity>
@@ -289,12 +338,29 @@ export default function LoginScreen({ navigation }) {
               Enter your registered Email or Mobile Number to receive password reset instructions.
             </Text>
 
+            {forgotError ? (
+              <View style={styles.errorBox}>
+                <MaterialCommunityIcons name="alert-circle-outline" size={16} color="#C62828" />
+                <Text style={styles.errorText}>{forgotError}</Text>
+              </View>
+            ) : null}
+
+            {forgotSuccess ? (
+              <View style={[styles.errorBox, { backgroundColor: '#E8F5E9' }]}>
+                <MaterialCommunityIcons name="check-circle-outline" size={16} color="#2E7D32" />
+                <Text style={[styles.errorText, { color: '#2E7D32' }]}>{forgotSuccess}</Text>
+              </View>
+            ) : null}
+
             <TextInput
               style={[styles.modalInput, { backgroundColor: colors.surface, borderColor: colors.borderLight, color: colors.text }]}
               placeholder="Email address or Mobile number"
-              placeholderTextColor={colors.textLight}
+              placeholderTextColor={colors.textSecondary}
               value={forgotInput}
-              onChangeText={setForgotInput}
+              onChangeText={(txt) => {
+                setForgotInput(txt);
+                setForgotError('');
+              }}
               autoCapitalize="none"
             />
 
@@ -336,101 +402,161 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
   },
   backButton: { padding: 4 },
-  headerTitle: { fontSize: 16, fontWeight: '700' },
-  content: { padding: 20, paddingBottom: 40 },
-  heroSection: { alignItems: 'center', marginBottom: 24 },
-  heroBrandLogo: {
-    width: 200,
-    height: 48,
-    marginBottom: 12,
+  headerTitle: { fontSize: 16, fontWeight: '800' },
+
+  content: { padding: 16, paddingBottom: 40 },
+  heroSection: { alignItems: 'center', marginBottom: 20 },
+  heroBrandLogo: { width: 140, height: 48, marginBottom: 10 },
+  heroTitle: { fontSize: 20, fontWeight: '800', textAlign: 'center', marginBottom: 4 },
+  heroSubtitle: { fontSize: 12.5, textAlign: 'center', lineHeight: 18, maxWidth: 300 },
+
+  card: {
+    borderRadius: 22,
+    padding: 18,
+    gap: 14,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 8,
+    elevation: 2,
   },
-  heroTitle: { fontSize: 22, fontWeight: '800', textAlign: 'center', marginBottom: 6 },
-  heroSubtitle: { fontSize: 13, textAlign: 'center', lineHeight: 18 },
-  card: { borderRadius: 20, padding: 20 },
+
+  googleBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 12,
+    borderRadius: 14,
+    borderWidth: 1,
+    gap: 10,
+  },
+  googleBtnText: { fontSize: 13.5, fontWeight: '800' },
+
+  orDividerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    marginVertical: 2,
+  },
+  orLine: { flex: 1, height: 1 },
+  orText: { fontSize: 10, fontWeight: '800', letterSpacing: 0.8 },
+
   segmentWrap: {
     flexDirection: 'row',
-    borderRadius: 12,
-    padding: 4,
-    marginBottom: 18,
+    borderRadius: 14,
+    padding: 3,
   },
   segmentBtn: {
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 10,
-    borderRadius: 8,
+    paddingVertical: 9,
+    borderRadius: 12,
     gap: 6,
   },
-  segmentText: { fontSize: 12, fontWeight: '700' },
+  segmentText: { fontSize: 12 },
+
   errorBox: {
     flexDirection: 'row',
     alignItems: 'center',
+    gap: 8,
     backgroundColor: '#FFEBEE',
     padding: 10,
-    borderRadius: 10,
-    marginBottom: 14,
-    gap: 8,
+    borderRadius: 12,
   },
-  errorText: { fontSize: 12, color: '#C62828', flex: 1 },
-  inputGroup: { marginBottom: 14 },
-  inputLabel: { fontSize: 13, fontWeight: '600', marginBottom: 6 },
+  errorText: { color: '#C62828', fontSize: 12, fontWeight: '600', flex: 1 },
+
+  inputGroup: { gap: 5 },
+  inputLabel: { fontSize: 12, fontWeight: '700' },
   inputWrap: {
     flexDirection: 'row',
     alignItems: 'center',
-    borderRadius: 12,
+    borderRadius: 14,
     borderWidth: 1,
     paddingHorizontal: 12,
-    paddingVertical: 10,
+    height: 48,
     gap: 10,
   },
-  input: { flex: 1, fontSize: 14 },
+  input: { flex: 1, fontSize: 13 },
+
   optionsRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginVertical: 10,
+    marginTop: 2,
   },
   rememberCheckRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  rememberText: { fontSize: 12 },
-  forgotText: { fontSize: 12, fontWeight: '600' },
+  rememberText: { fontSize: 12, fontWeight: '600' },
+  forgotText: { fontSize: 12, fontWeight: '700' },
+
   submitBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     paddingVertical: 14,
-    borderRadius: 12,
-    marginTop: 10,
+    borderRadius: 16,
     gap: 8,
+    marginTop: 4,
   },
-  submitBtnText: { fontSize: 15, fontWeight: '700', color: '#FFFFFF' },
+  submitBtnText: { color: '#FFFFFF', fontSize: 14, fontWeight: '800' },
+
   demoBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     paddingVertical: 12,
-    borderRadius: 12,
-    marginTop: 10,
-    gap: 6,
+    borderRadius: 14,
+    gap: 8,
   },
-  demoBtnText: { fontSize: 13, fontWeight: '700' },
-  footerRow: { flexDirection: 'row', justifyContent: 'center', marginTop: 24 },
+  demoBtnText: { fontSize: 13, fontWeight: '800' },
+
+  footerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 20,
+  },
   footerText: { fontSize: 13 },
-  registerLink: { fontSize: 13, fontWeight: '700' },
+  registerLink: { fontSize: 13, fontWeight: '800' },
+
   modalOverlay: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.6)',
+    backgroundColor: 'rgba(0,0,0,0.5)',
     justifyContent: 'center',
-    alignItems: 'center',
     padding: 20,
   },
-  modalCard: { width: '100%', borderRadius: 20, padding: 20 },
-  modalTitle: { fontSize: 18, fontWeight: '700', marginBottom: 6 },
-  modalSub: { fontSize: 12, lineHeight: 17, marginBottom: 16 },
-  modalInput: { borderRadius: 10, borderWidth: 1, paddingHorizontal: 12, paddingVertical: 10, fontSize: 13, marginBottom: 20 },
-  modalActions: { flexDirection: 'row', gap: 10 },
-  cancelBtn: { flex: 1, paddingVertical: 12, borderRadius: 10, borderWidth: 1, alignItems: 'center' },
-  cancelBtnText: { fontSize: 13, fontWeight: '600' },
-  confirmBtn: { flex: 1, paddingVertical: 12, borderRadius: 10, alignItems: 'center' },
-  confirmBtnText: { fontSize: 13, fontWeight: '700', color: '#FFFFFF' },
+  modalCard: {
+    borderRadius: 22,
+    padding: 20,
+    gap: 12,
+  },
+  modalTitle: { fontSize: 17, fontWeight: '800' },
+  modalSub: { fontSize: 12.5, lineHeight: 18 },
+  modalInput: {
+    borderRadius: 14,
+    borderWidth: 1,
+    paddingHorizontal: 14,
+    height: 46,
+    fontSize: 13,
+  },
+  modalActions: {
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+    gap: 10,
+    marginTop: 6,
+  },
+  cancelBtn: {
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    borderRadius: 12,
+    borderWidth: 1,
+  },
+  cancelBtnText: { fontSize: 13, fontWeight: '700' },
+  confirmBtn: {
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    borderRadius: 12,
+  },
+  confirmBtnText: { color: '#FFFFFF', fontSize: 13, fontWeight: '800' },
 });

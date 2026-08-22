@@ -15,7 +15,6 @@ const TABS = [
   { label: 'Home',     icon: 'home-variant',       iconOff: 'home-variant-outline',      route: 'HomeTab',     screen: 'HomeScreen' },
   { label: 'Products', icon: 'cube-scan',          iconOff: 'cube-outline',              route: 'ProductsTab', screen: 'ProductsScreen' },
   { label: 'Services', icon: 'wrench-clock',       iconOff: 'wrench-clock-outline',      route: 'ServicesTab', screen: 'ServicesScreen' },
-  { label: 'Blog',     icon: 'text-box-multiple',  iconOff: 'text-box-multiple-outline', route: 'BlogTab',     screen: 'BlogScreen' },
   { label: 'Profile',  icon: 'account',            iconOff: 'account-outline',           route: 'ProfileTab',  screen: 'ProfileScreen' },
 ];
 
@@ -23,10 +22,7 @@ const MAIN_TAB_SCREENS = [
   'HomeScreen',
   'ProductsScreen',
   'ServicesScreen',
-  'BlogScreen',
   'ProfileScreen',
-  'Settings',
-  'SettingsScreen',
   undefined,
 ];
 
@@ -56,13 +52,12 @@ const CustomTabBar = ({ state, navigation }) => {
   const tabWidth = barWidth > 0 ? (barWidth - 16) / TABS.length : 0;
 
   const translateX = slideAnim.interpolate({
-    inputRange: [0, 1, 2, 3, 4],
+    inputRange: [0, 1, 2, 3],
     outputRange: [
       0,
       tabWidth,
       tabWidth * 2,
       tabWidth * 3,
-      tabWidth * 4,
     ],
   });
 
@@ -134,6 +129,7 @@ const CustomTabBar = ({ state, navigation }) => {
                   styles.tabLabel,
                   { color: isFocused ? activeColor : inactiveColor, fontWeight: isFocused ? '700' : '500' },
                 ]}
+                numberOfLines={1}
               >
                 {tab.label}
               </Text>

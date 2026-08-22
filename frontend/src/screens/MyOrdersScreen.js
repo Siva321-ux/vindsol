@@ -8,88 +8,15 @@ import {
   TouchableOpacity,
   TextInput,
   ScrollView,
+  Image,
 } from 'react-native';
 import { MaterialCommunityIcons, Feather } from '@expo/vector-icons';
 import { SIZES, FONTS, SHADOWS } from '../theme/theme';
 import { useTheme } from '../context/ThemeContext';
+import { useOrders } from '../context/OrdersContext';
 
-export const ORDERS = [
-  {
-    id: 'VND-2026-001',
-    product: 'VindSol Pro 15kW',
-    type: 'AIR SOURCE HEAT PUMP',
-    date: '28 Jul 2026',
-    status: 'Delivered',
-    price: '₹1,24,500',
-    capacity: '15 kW Monobloc Inverter',
-    category: 'Completed',
-    model: 'VS-PRO-15',
-    warranty: 'Warranty Active (thru Jul 2031)',
-    savings: '₹28,000/yr',
-    stepIndex: 3,
-    icon: 'heat-pump-outline',
-  },
-  {
-    id: 'VND-2026-002',
-    product: 'VindSol Commercial 30kW',
-    type: 'COMMERCIAL HVAC SYSTEM',
-    date: '02 Aug 2026',
-    status: 'Processing',
-    price: '₹2,85,000',
-    capacity: '30 kW Commercial Cascade',
-    category: 'Active',
-    model: 'VS-COM-30',
-    warranty: 'Warranty Pending Installation',
-    savings: '₹65,000/yr',
-    stepIndex: 1,
-    icon: 'office-building-outline',
-  },
-  {
-    id: 'VND-2026-003',
-    product: 'VindSol Domestic 8kW',
-    type: 'DOMESTIC HOT WATER',
-    date: '05 Aug 2026',
-    status: 'Shipped',
-    price: '₹68,000',
-    capacity: '8 kW All-In-One Tank System',
-    category: 'Active',
-    model: 'VS-DOM-8',
-    warranty: 'Warranty Registration Pending',
-    savings: '₹14,500/yr',
-    stepIndex: 2,
-    icon: 'water-boiler',
-  },
-  {
-    id: 'VND-2026-004',
-    product: 'VindSol Pool Heater 20kW',
-    type: 'SWIMMING POOL HEATING',
-    date: '10 Jun 2026',
-    status: 'Delivered',
-    price: '₹1,95,000',
-    capacity: '20 kW Titanium Exchanger',
-    category: 'Completed',
-    model: 'VS-POOL-20',
-    warranty: 'Warranty Active (thru Jun 2031)',
-    savings: '₹42,000/yr',
-    stepIndex: 3,
-    icon: 'pool',
-  },
-  {
-    id: 'VND-2026-005',
-    product: 'VindSol Eco 5kW',
-    type: 'ECO RESIDENTIAL',
-    date: '15 May 2026',
-    status: 'Cancelled',
-    price: '₹45,000',
-    capacity: '5 kW Compact Heat Pump',
-    category: 'Cancelled',
-    model: 'VS-ECO-5',
-    warranty: 'Order Cancelled',
-    savings: 'N/A',
-    stepIndex: -1,
-    icon: 'leaf',
-  },
-];
+export const ORDERS = [];
+export const INITIAL_ORDERS = [];
 
 export const STATUS_CONFIG = {
   Delivered:  { color: '#00A86B', darkColor: '#00D084', bg: '#E6F4F0', darkBg: 'rgba(0, 208, 132, 0.15)', icon: 'check-circle-outline' },
@@ -101,7 +28,7 @@ export const STATUS_CONFIG = {
 const STEPS = ['Ordered', 'Packed', 'Shipped', 'Delivered'];
 
 const OrderCard = ({ item, onPress, isDarkMode, colors }) => {
-  const sc = STATUS_CONFIG[item.status] || STATUS_CONFIG.Delivered;
+  const sc = STATUS_CONFIG[item.status] || STATUS_CONFIG.Processing;
   const statusBg = isDarkMode ? sc.darkBg : sc.bg;
   const statusColor = isDarkMode ? sc.darkColor : sc.color;
 
@@ -125,10 +52,14 @@ const OrderCard = ({ item, onPress, isDarkMode, colors }) => {
         <Text style={[styles.orderIdText, { color: colors.textSecondary }]}>#{item.id}</Text>
       </View>
 
-      {/* Main Row: Icon, Title & Dominant Price */}
+      {/* Main Row: Genuine Product Image, Title & Dominant Price */}
       <View style={styles.cardMainRow}>
         <View style={[styles.iconWrap, { backgroundColor: colors.primarySurface }]}>
-          <MaterialCommunityIcons name={item.icon} size={26} color={colors.primary} />
+          {item.image ? (
+            <Image source={item.image} style={styles.orderImg} resizeMode="contain" />
+          ) : (
+            <MaterialCommunityIcons name={item.icon || "air-conditioner"} size={26} color={colors.primary} />
+          )}
         </View>
 
         <View style={styles.productInfo}>
@@ -231,14 +162,20 @@ const OrderCard = ({ item, onPress, isDarkMode, colors }) => {
 
 export default function MyOrdersScreen({ navigation }) {
   const { colors, isDarkMode } = useTheme();
+  const { orders } = useOrders();
   const [filter, setFilter] = useState('All');
   const [search, setSearch] = useState('');
 
+  const totalInvestment = orders.reduce((sum, o) => sum + (o.numericPrice || 0), 0);
+  const deliveredCount = orders.filter(o => o.status === 'Delivered').length;
+  const activeCount = orders.filter(o => o.status === 'Processing' || o.status === 'Shipped' || o.category === 'Active').length;
+  const cancelledCount = orders.filter(o => o.status === 'Cancelled' || o.category === 'Cancelled').length;
+
   const counts = {
-    All: ORDERS.length,
-    Active: ORDERS.filter(o => o.category === 'Active').length,
-    Completed: ORDERS.filter(o => o.category === 'Completed').length,
-    Cancelled: ORDERS.filter(o => o.category === 'Cancelled').length,
+    All: orders.length,
+    Active: activeCount,
+    Completed: deliveredCount,
+    Cancelled: cancelledCount,
   };
 
   const filterTabs = [
@@ -248,10 +185,18 @@ export default function MyOrdersScreen({ navigation }) {
     { label: `Cancelled (${counts.Cancelled})`, val: 'Cancelled' },
   ];
 
-  const data = ORDERS.filter(o => {
-    const fOk = filter === 'All' || o.category === filter;
-    const sOk = !search || o.product.toLowerCase().includes(search.toLowerCase()) || o.id.toLowerCase().includes(search.toLowerCase());
-    return fOk && sOk;
+  const data = orders.filter(o => {
+    const isCompleted = o.status === 'Delivered' || o.category === 'Completed';
+    const isCancelled = o.status === 'Cancelled' || o.category === 'Cancelled';
+    const isActive = !isCompleted && !isCancelled;
+
+    let categoryOk = true;
+    if (filter === 'Active') categoryOk = isActive;
+    if (filter === 'Completed') categoryOk = isCompleted;
+    if (filter === 'Cancelled') categoryOk = isCancelled;
+
+    const searchOk = !search || (o.product || '').toLowerCase().includes(search.toLowerCase()) || (o.id || '').toLowerCase().includes(search.toLowerCase());
+    return categoryOk && searchOk;
   });
 
   return (
@@ -273,27 +218,31 @@ export default function MyOrdersScreen({ navigation }) {
           <View style={styles.summaryTopRow}>
             <View>
               <Text style={[styles.summaryMetaLabel, { color: colors.textSecondary }]}>TOTAL INVESTMENT</Text>
-              <Text style={[styles.summaryTotalText, { color: isDarkMode ? '#00D084' : '#085F45' }]}>₹7,18,500</Text>
+              <Text style={[styles.summaryTotalText, { color: isDarkMode ? '#00D084' : '#085F45' }]}>
+                {totalInvestment > 0 ? `₹${totalInvestment.toLocaleString('en-IN')}` : '₹0'}
+              </Text>
             </View>
             <View style={styles.summaryBadge}>
               <MaterialCommunityIcons name="shield-check" size={14} color="#00D084" />
-              <Text style={styles.summaryBadgeText}>5 Systems</Text>
+              <Text style={styles.summaryBadgeText}>{orders.length} System{orders.length === 1 ? '' : 's'}</Text>
             </View>
           </View>
 
           <View style={styles.summaryStatsRow}>
             <View style={styles.summaryStatItem}>
-              <Text style={[styles.summaryStatVal, { color: colors.text }]}>3</Text>
+              <Text style={[styles.summaryStatVal, { color: colors.text }]}>{deliveredCount}</Text>
               <Text style={[styles.summaryStatLab, { color: colors.textSecondary }]}>Delivered</Text>
             </View>
             <View style={[styles.summaryStatDivider, { backgroundColor: colors.borderLight }]} />
             <View style={styles.summaryStatItem}>
-              <Text style={[styles.summaryStatVal, { color: colors.text }]}>2</Text>
+              <Text style={[styles.summaryStatVal, { color: colors.text }]}>{activeCount}</Text>
               <Text style={[styles.summaryStatLab, { color: colors.textSecondary }]}>Active</Text>
             </View>
             <View style={[styles.summaryStatDivider, { backgroundColor: colors.borderLight }]} />
             <View style={styles.summaryStatItem}>
-              <Text style={[styles.summaryStatVal, { color: colors.primary }]}>₹1,49,500/yr</Text>
+              <Text style={[styles.summaryStatVal, { color: colors.primary }]}>
+                {orders.length > 0 ? `₹${(orders.length * 28000).toLocaleString('en-IN')}/yr` : '₹0/yr'}
+              </Text>
               <Text style={[styles.summaryStatLab, { color: colors.textSecondary }]}>Est. Savings</Text>
             </View>
           </View>
@@ -304,7 +253,7 @@ export default function MyOrdersScreen({ navigation }) {
           <MaterialCommunityIcons name="magnify" size={20} color={colors.textSecondary} />
           <TextInput
             style={[styles.searchInput, { color: colors.text }]}
-            placeholder="Search orders"
+            placeholder="Search orders..."
             placeholderTextColor={colors.textLight}
             value={search}
             onChangeText={setSearch}
@@ -363,7 +312,7 @@ export default function MyOrdersScreen({ navigation }) {
                 item={item}
                 isDarkMode={isDarkMode}
                 colors={colors}
-                onPress={o => navigation.navigate('OrderDetail', { order: o })}
+                onPress={o => navigation.navigate('OrderDetail', { orderId: o.id })}
               />
             ))}
           </View>
@@ -372,16 +321,16 @@ export default function MyOrdersScreen({ navigation }) {
             <View style={[styles.emptyIconWrap, { backgroundColor: colors.primarySurface }]}>
               <MaterialCommunityIcons name="package-variant-closed" size={48} color={colors.primary} />
             </View>
-            <Text style={[styles.emptyTitle, { color: colors.text }]}>No Orders Found</Text>
+            <Text style={[styles.emptyTitle, { color: colors.text }]}>No Orders Placed Yet</Text>
             <Text style={[styles.emptySub, { color: colors.textSecondary }]}>
-              Explore our energy-efficient heat pumps and thermodynamic solar heating systems.
+              Explore our energy-efficient heat pumps and thermodynamic solar heating systems to place an order.
             </Text>
             <TouchableOpacity
               style={[styles.browseBtn, { backgroundColor: colors.primary }]}
               onPress={() => navigation.navigate('ProductsTab', { screen: 'ProductsScreen' })}
               activeOpacity={0.88}
             >
-              <Text style={styles.browseBtnText}>Browse Products</Text>
+              <Text style={styles.browseBtnText}>Explore Products →</Text>
             </TouchableOpacity>
           </View>
         )}
@@ -567,6 +516,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: 12,
+    overflow: 'hidden',
+  },
+  orderImg: {
+    width: '85%',
+    height: '85%',
   },
   productInfo: {
     flex: 1,

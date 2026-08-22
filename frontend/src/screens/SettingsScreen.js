@@ -7,34 +7,72 @@ import {
   ScrollView,
   TouchableOpacity,
   Switch,
-  Alert,
+  Modal,
 } from 'react-native';
 import { MaterialCommunityIcons, Feather } from '@expo/vector-icons';
 import { SIZES, FONTS, SHADOWS } from '../theme/theme';
 import { useTheme } from '../context/ThemeContext';
 import { useAuth } from '../context/AuthContext';
+import { useOrders } from '../context/OrdersContext';
+import { useReports } from '../context/ReportsContext';
 
-export default function SettingsScreen({ navigation }) {
+export default function SettingsScreen({ route, navigation }) {
   const { isDarkMode, toggleDarkMode, colors } = useTheme();
   const { user, isLoggedIn, logout } = useAuth();
+  const { orders } = useOrders();
+  const { savedReports } = useReports();
 
-  const [themeMode, setThemeMode]   = useState(isDarkMode ? 'Dark' : 'Light');
-  const [language, setLanguage]     = useState('English');
+  const [themeMode, setThemeMode] = useState(isDarkMode ? 'Dark' : 'Light');
+  const [language, setLanguage] = useState('English');
   const [orderAlerts, setOrderAlerts] = useState(true);
   const [serviceAlerts, setServiceAlerts] = useState(true);
   const [warrantyAlerts, setWarrantyAlerts] = useState(true);
-  const [calcAlerts, setCalcAlerts]  = useState(true);
+  const [calcAlerts, setCalcAlerts] = useState(true);
   const [promoAlerts, setPromoAlerts] = useState(false);
-  const [biometric, setBiometric]   = useState(true);
+  const [biometric, setBiometric] = useState(true);
+  const [cacheCleared, setCacheCleared] = useState(false);
 
-  const [tempUnit, setTempUnit]     = useState('°C');
+  const [tempUnit, setTempUnit] = useState('°C');
   const [volumeUnit, setVolumeUnit] = useState('Litres');
 
-  const displayName = isLoggedIn && user?.name ? user.name : 'Sivaguru P';
-  const displayEmail = isLoggedIn && user?.email ? user.email : 'sivaguru.p@vindsol.com';
+  // Custom Modal State
+  const [modalConfig, setModalConfig] = useState({
+    visible: false,
+    title: '',
+    message: '',
+    icon: 'information-outline',
+    iconColor: '#00D084',
+    iconBg: 'rgba(0, 208, 132, 0.12)',
+    isConfirm: false,
+    confirmText: 'OK',
+    confirmColor: colors.primary,
+    onConfirm: null,
+  });
+
+  const showCustomModal = ({ title, message, icon, iconColor, iconBg, isConfirm, confirmText, confirmColor, onConfirm }) => {
+    setModalConfig({
+      visible: true,
+      title,
+      message,
+      icon: icon || 'information-outline',
+      iconColor: iconColor || colors.primary,
+      iconBg: iconBg || 'rgba(0, 208, 132, 0.12)',
+      isConfirm: !!isConfirm,
+      confirmText: confirmText || 'OK',
+      confirmColor: confirmColor || colors.primary,
+      onConfirm: onConfirm || null,
+    });
+  };
+
+  const closeModal = () => {
+    setModalConfig((prev) => ({ ...prev, visible: false }));
+  };
+
+  const displayName = isLoggedIn && user?.name ? user.name : 'VindSol User';
+  const displayEmail = isLoggedIn && user?.email ? user.email : 'user@vindsol.com';
 
   const getInitials = (n) => {
-    if (!n) return 'SP';
+    if (!n) return 'VU';
     const parts = n.trim().split(' ');
     if (parts.length >= 2) return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
     return n.slice(0, 2).toUpperCase();
@@ -48,18 +86,32 @@ export default function SettingsScreen({ navigation }) {
   };
 
   const handleClearCache = () => {
-    Alert.alert('Cache Cleared', '12 MB of temporary app cache has been cleared successfully.');
+    setCacheCleared(true);
+    showCustomModal({
+      title: 'Cache Cleared',
+      message: '12 MB of temporary app cache has been cleared successfully.',
+      icon: 'database-check-outline',
+      iconColor: '#00D084',
+      iconBg: 'rgba(0, 208, 132, 0.12)',
+    });
   };
 
   const handleLogout = () => {
-    Alert.alert(
-      'Log Out',
-      'Are you sure you want to log out of your account?',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        { text: 'Log Out', style: 'destructive', onPress: () => logout() },
-      ]
-    );
+    showCustomModal({
+      title: 'Log Out of VindSol',
+      message: 'Are you sure you want to log out of your VindSol customer portal session?',
+      icon: 'logout',
+      iconColor: '#EF5350',
+      iconBg: 'rgba(239, 83, 80, 0.12)',
+      isConfirm: true,
+      confirmText: 'Log Out',
+      confirmColor: '#EF5350',
+      onConfirm: async () => {
+        closeModal();
+        await logout();
+        navigation.navigate('Login');
+      },
+    });
   };
 
   const toggleRow = (label, value, setter, sub) => (
@@ -81,7 +133,7 @@ export default function SettingsScreen({ navigation }) {
     <View style={[styles.rowColumn, { borderBottomColor: colors.borderLight }]}>
       <Text style={[styles.rowLabel, { color: colors.text, marginBottom: 8 }]}>{label}</Text>
       <View style={[styles.segmentedBg, { backgroundColor: isDarkMode ? '#121C17' : '#F4F7F5', borderColor: colors.borderLight }]}>
-        {options.map(opt => {
+        {options.map((opt) => {
           const isSelected = current === opt;
           return (
             <TouchableOpacity
@@ -148,7 +200,7 @@ export default function SettingsScreen({ navigation }) {
             <View style={[styles.rowColumn, { borderBottomColor: colors.borderLight }]}>
               <Text style={[styles.rowLabel, { color: colors.text, marginBottom: 8 }]}>Theme Mode</Text>
               <View style={[styles.segmentedBg, { backgroundColor: isDarkMode ? '#121C17' : '#F4F7F5', borderColor: colors.borderLight }]}>
-                {['Light', 'Dark', 'System'].map(mode => {
+                {['Light', 'Dark', 'System'].map((mode) => {
                   const isSelected = themeMode === mode;
                   let icon = 'sun';
                   if (mode === 'Dark') icon = 'moon';
@@ -187,31 +239,49 @@ export default function SettingsScreen({ navigation }) {
         <View style={styles.section}>
           <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>Registered Connected Equipment</Text>
           <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.borderLight }]}>
-            <TouchableOpacity style={[styles.row, { borderBottomColor: colors.borderLight }]} onPress={() => navigation.navigate('MyOrders')}>
-              <View style={styles.linkLeft}>
-                <MaterialCommunityIcons name="heat-pump-outline" size={20} color={colors.primary} />
-                <View>
-                  <Text style={[styles.rowLabel, { color: colors.text }]}>VindSol Pro 15kW Heat Pump</Text>
-                  <Text style={[styles.rowSub, { color: colors.textSecondary }]}>ASHP-18KW • Inverter Monobloc</Text>
+            {orders && orders.length > 0 ? (
+              orders.map((prod, idx) => (
+                <TouchableOpacity
+                  key={prod.id}
+                  style={[
+                    styles.row,
+                    { borderBottomWidth: idx === orders.length - 1 ? 0 : 1, borderBottomColor: colors.borderLight },
+                  ]}
+                  onPress={() => navigation.navigate('MyOrders')}
+                  activeOpacity={0.88}
+                >
+                  <View style={styles.linkLeft}>
+                    <MaterialCommunityIcons name="air-conditioner" size={20} color={colors.primary} />
+                    <View style={{ flex: 1, marginRight: 8 }}>
+                      <Text style={[styles.rowLabel, { color: colors.text }]} numberOfLines={1}>
+                        {prod.product || prod.name}
+                      </Text>
+                      <Text style={[styles.rowSub, { color: colors.textSecondary }]} numberOfLines={1}>
+                        {prod.model || prod.capacity || 'VindSol Heat Pump Unit'}
+                      </Text>
+                    </View>
+                  </View>
+                  <View style={styles.warrantyPill}>
+                    <Text style={styles.warrantyPillText} numberOfLines={1}>✓ {prod.warranty || 'Active'}</Text>
+                  </View>
+                </TouchableOpacity>
+              ))
+            ) : (
+              <TouchableOpacity
+                style={[styles.row, { borderBottomWidth: 0 }]}
+                onPress={() => navigation.navigate('MyOrders')}
+                activeOpacity={0.88}
+              >
+                <View style={styles.linkLeft}>
+                  <MaterialCommunityIcons name="package-variant-closed" size={20} color={colors.textSecondary} />
+                  <View style={{ flex: 1, marginRight: 8 }}>
+                    <Text style={[styles.rowLabel, { color: colors.text }]}>No Connected Equipment</Text>
+                    <Text style={[styles.rowSub, { color: colors.textSecondary }]}>Register or place an order to see equipment</Text>
+                  </View>
                 </View>
-              </View>
-              <View style={styles.warrantyPill}>
-                <Text style={styles.warrantyPillText}>✓ Warranty Active</Text>
-              </View>
-            </TouchableOpacity>
-
-            <TouchableOpacity style={[styles.row, { borderBottomWidth: 0 }]} onPress={() => navigation.navigate('MyOrders')}>
-              <View style={styles.linkLeft}>
-                <MaterialCommunityIcons name="solar-power-variant-outline" size={20} color={colors.primary} />
-                <View>
-                  <Text style={[styles.rowLabel, { color: colors.text }]}>Thermodynamic Solar Panel 300L</Text>
-                  <Text style={[styles.rowSub, { color: colors.textSecondary }]}>TD-Solar-300L • All-Weather</Text>
-                </View>
-              </View>
-              <View style={styles.warrantyPill}>
-                <Text style={styles.warrantyPillText}>✓ Warranty Active</Text>
-              </View>
-            </TouchableOpacity>
+                <Feather name="chevron-right" size={18} color={colors.textLight} />
+              </TouchableOpacity>
+            )}
           </View>
         </View>
 
@@ -222,12 +292,17 @@ export default function SettingsScreen({ navigation }) {
             <TouchableOpacity
               style={[styles.row, { borderBottomColor: colors.borderLight }]}
               onPress={() => navigation.navigate('DownloadsScreen')}
+              activeOpacity={0.88}
             >
               <View style={styles.linkLeft}>
                 <MaterialCommunityIcons name="folder-download-outline" size={20} color={colors.primary} />
-                <View>
+                <View style={{ flex: 1, marginRight: 8 }}>
                   <Text style={[styles.rowLabel, { color: colors.text }]}>Saved Reports & Documents</Text>
-                  <Text style={[styles.rowSub, { color: colors.textSecondary }]}>12 Reports • 8 Datasheets • 4 Certificates</Text>
+                  <Text style={[styles.rowSub, { color: colors.textSecondary }]}>
+                    {savedReports.length > 0
+                      ? `${savedReports.length} Saved Report${savedReports.length !== 1 ? 's' : ''}`
+                      : 'No Saved Reports'}
+                  </Text>
                 </View>
               </View>
               <Feather name="chevron-right" size={18} color={colors.textLight} />
@@ -236,12 +311,14 @@ export default function SettingsScreen({ navigation }) {
             <View style={[styles.row, { borderBottomWidth: 0 }]}>
               <View style={styles.linkLeft}>
                 <MaterialCommunityIcons name="database-outline" size={20} color={colors.textSecondary} />
-                <View>
+                <View style={{ flex: 1, marginRight: 8 }}>
                   <Text style={[styles.rowLabel, { color: colors.text }]}>Storage Usage</Text>
-                  <Text style={[styles.rowSub, { color: colors.textSecondary }]}>Reports: 48 MB • Cache: 12 MB</Text>
+                  <Text style={[styles.rowSub, { color: colors.textSecondary }]}>
+                    Reports: {savedReports.length > 0 ? (savedReports.length * 1.2).toFixed(1) : '0'} MB • Cache: {cacheCleared ? '0 KB' : '12 MB'}
+                  </Text>
                 </View>
               </View>
-              <TouchableOpacity style={styles.clearCacheBtn} onPress={handleClearCache}>
+              <TouchableOpacity style={styles.clearCacheBtn} onPress={handleClearCache} activeOpacity={0.8}>
                 <Text style={styles.clearCacheText}>Clear Cache</Text>
               </TouchableOpacity>
             </View>
@@ -275,7 +352,17 @@ export default function SettingsScreen({ navigation }) {
           <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.borderLight }]}>
             {toggleRow('Biometric Touch/Face ID', biometric, setBiometric, 'Require Face ID or fingerprint to open app')}
 
-            <TouchableOpacity style={[styles.row, { borderBottomColor: colors.borderLight }]} onPress={() => Alert.alert('Change Password', 'Password reset instructions sent to your email.')}>
+            <TouchableOpacity
+              style={[styles.row, { borderBottomColor: colors.borderLight }]}
+              onPress={() =>
+                showCustomModal({
+                  title: 'Change Password',
+                  message: `Password reset instructions sent to ${displayEmail}.`,
+                  icon: 'lock-reset',
+                  iconColor: colors.primary,
+                })
+              }
+            >
               <View style={styles.linkLeft}>
                 <MaterialCommunityIcons name="lock-reset" size={18} color={colors.textSecondary} />
                 <Text style={[styles.rowLabel, { color: colors.text }]}>Change Password</Text>
@@ -283,7 +370,17 @@ export default function SettingsScreen({ navigation }) {
               <Feather name="chevron-right" size={18} color={colors.textLight} />
             </TouchableOpacity>
 
-            <TouchableOpacity style={[styles.row, { borderBottomWidth: 0 }]} onPress={() => Alert.alert('Active Sessions', 'Active Sessions:\n1. iPhone 15 Pro (Current)\n2. Chrome Windows (PEENYA Office)')}>
+            <TouchableOpacity
+              style={[styles.row, { borderBottomWidth: 0 }]}
+              onPress={() =>
+                showCustomModal({
+                  title: 'Active Sessions',
+                  message: '1. Mobile App (Current Device)\n2. Web Portal (Bengaluru Office)',
+                  icon: 'devices',
+                  iconColor: colors.primary,
+                })
+              }
+            >
               <View style={styles.linkLeft}>
                 <MaterialCommunityIcons name="devices" size={18} color={colors.textSecondary} />
                 <View>
@@ -316,25 +413,94 @@ export default function SettingsScreen({ navigation }) {
                   <Text style={[styles.rowSub, { color: colors.textSecondary }]}>v1.4.2 (Build 2026.08) • Updated 15 Aug 2026</Text>
                 </View>
               </View>
-              <TouchableOpacity onPress={() => Alert.alert('Check Updates', 'Your VindSol app is up to date (v1.4.2).')}>
+              <TouchableOpacity
+                onPress={() =>
+                  showCustomModal({
+                    title: 'System Up to Date',
+                    message: 'Your VindSol Energy App is running the latest version v1.4.2.',
+                    icon: 'check-decagram-outline',
+                    iconColor: '#00D084',
+                  })
+                }
+              >
                 <Text style={[styles.updateLinkText, { color: colors.primary }]}>Check Updates</Text>
               </TouchableOpacity>
             </View>
           </View>
         </View>
 
-        {/* Redesigned Outlined Logout Action Button */}
+        {/* SECTION 8: Account Session / Logout */}
         {isLoggedIn && (
-          <TouchableOpacity style={styles.outlinedLogoutBtn} onPress={handleLogout} activeOpacity={0.8}>
-            <MaterialCommunityIcons name="logout" size={18} color="#EF5350" />
-            <Text style={styles.outlinedLogoutText}>Log Out of Account</Text>
-          </TouchableOpacity>
+          <View style={styles.section}>
+            <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>ACCOUNT SESSION</Text>
+            <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.borderLight }]}>
+              <TouchableOpacity
+                style={[styles.row, { borderBottomWidth: 0 }]}
+                onPress={handleLogout}
+                activeOpacity={0.88}
+              >
+                <View style={styles.linkLeft}>
+                  <MaterialCommunityIcons name="logout" size={20} color={colors.primary} />
+                  <View style={{ flex: 1 }}>
+                    <Text style={[styles.rowLabel, { color: colors.text }]}>Log Out of Account</Text>
+                    <Text style={[styles.rowSub, { color: colors.textSecondary }]}>Sign out of your VindSol session on this device</Text>
+                  </View>
+                </View>
+                <Feather name="chevron-right" size={18} color={colors.textLight} />
+              </TouchableOpacity>
+            </View>
+          </View>
         )}
 
         <Text style={[styles.footerText, { color: colors.textLight }]}>
           VindSol Energy Platform • Engineered for Sustainable Performance
         </Text>
       </ScrollView>
+
+      {/* Custom VindSol Modal Dialog */}
+      <Modal visible={modalConfig.visible} transparent animationType="fade">
+        <View style={styles.customModalOverlay}>
+          <View style={[styles.customModalCard, { backgroundColor: colors.card, borderColor: colors.borderLight }]}>
+            <View style={[styles.customModalIconWrap, { backgroundColor: modalConfig.iconBg }]}>
+              <MaterialCommunityIcons name={modalConfig.icon} size={26} color={modalConfig.iconColor} />
+            </View>
+            <Text style={[styles.customModalTitle, { color: colors.text }]}>{modalConfig.title}</Text>
+            <Text style={[styles.customModalSub, { color: colors.textSecondary }]}>{modalConfig.message}</Text>
+
+            <View style={styles.customModalActionsRow}>
+              {modalConfig.isConfirm ? (
+                <>
+                  <TouchableOpacity
+                    style={[styles.customCancelBtn, { borderColor: colors.borderLight }]}
+                    onPress={closeModal}
+                    activeOpacity={0.8}
+                  >
+                    <Text style={[styles.customCancelBtnText, { color: colors.text }]}>Cancel</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    style={[styles.customConfirmBtn, { backgroundColor: modalConfig.confirmColor }]}
+                    onPress={() => {
+                      if (modalConfig.onConfirm) modalConfig.onConfirm();
+                      else closeModal();
+                    }}
+                    activeOpacity={0.88}
+                  >
+                    <Text style={styles.customConfirmBtnText}>{modalConfig.confirmText}</Text>
+                  </TouchableOpacity>
+                </>
+              ) : (
+                <TouchableOpacity
+                  style={[styles.customConfirmBtn, { backgroundColor: colors.primary }]}
+                  onPress={closeModal}
+                  activeOpacity={0.88}
+                >
+                  <Text style={styles.customConfirmBtnText}>Got it</Text>
+                </TouchableOpacity>
+              )}
+            </View>
+          </View>
+        </View>
+      </Modal>
     </SafeAreaView>
   );
 }
@@ -489,6 +655,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 12,
     flex: 1,
+    marginRight: 8,
   },
   languagePill: {
     backgroundColor: 'rgba(8, 95, 69, 0.1)',
@@ -506,6 +673,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 4,
     borderRadius: 10,
+    alignSelf: 'center',
+    flexShrink: 0,
   },
   warrantyPillText: {
     color: '#00A86B',
@@ -518,6 +687,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 5,
     borderRadius: 12,
+    flexShrink: 0,
   },
   clearCacheText: {
     fontSize: 11,
@@ -530,26 +700,78 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
 
-  /* Outlined Logout */
-  outlinedLogoutBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 14,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: 'rgba(239, 83, 80, 0.3)',
-    backgroundColor: 'rgba(239, 83, 80, 0.06)',
-    gap: 8,
-    marginBottom: 20,
-  },
-  outlinedLogoutText: {
-    color: '#EF5350',
-    fontSize: 14,
-    fontWeight: '700',
-  },
   footerText: {
     textAlign: 'center',
     fontSize: 11,
+  },
+
+  /* Custom VindSol Modal Styles */
+  customModalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.55)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 20,
+  },
+  customModalCard: {
+    width: '100%',
+    maxWidth: 340,
+    borderRadius: 24,
+    borderWidth: 1,
+    padding: 22,
+    alignItems: 'center',
+    gap: 10,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.15,
+    shadowRadius: 12,
+    elevation: 8,
+  },
+  customModalIconWrap: {
+    width: 52,
+    height: 52,
+    borderRadius: 26,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 4,
+  },
+  customModalTitle: {
+    fontSize: 18,
+    fontWeight: '800',
+    textAlign: 'center',
+  },
+  customModalSub: {
+    fontSize: 13,
+    lineHeight: 18,
+    textAlign: 'center',
+    marginBottom: 10,
+  },
+  customModalActionsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    width: '100%',
+    gap: 10,
+  },
+  customCancelBtn: {
+    flex: 1,
+    alignItems: 'center',
+    paddingVertical: 12,
+    borderRadius: 14,
+    borderWidth: 1,
+  },
+  customCancelBtnText: {
+    fontSize: 13.5,
+    fontWeight: '700',
+  },
+  customConfirmBtn: {
+    flex: 1,
+    alignItems: 'center',
+    paddingVertical: 12,
+    borderRadius: 14,
+  },
+  customConfirmBtnText: {
+    color: '#FFFFFF',
+    fontSize: 13.5,
+    fontWeight: '800',
   },
 });

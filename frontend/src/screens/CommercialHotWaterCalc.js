@@ -8,6 +8,7 @@ import theme from '../theme/theme';
 import { calculateCommercialCapacity } from '../data/mockData';
 import { FormInput, DropdownSelect, StepIndicator, Button, RecommendationReasoningView } from '../components';
 import { useTheme } from '../context/ThemeContext';
+import { useReports } from '../context/ReportsContext';
 import { exportCommercialPDF } from '../services/pdfGenerator';
 
 const DIVERSITY_OPTIONS = [
@@ -43,6 +44,7 @@ export default function CommercialHotWaterCalc({ navigation }) {
   const [hotWaterTemp, setHotWaterTemp] = useState('60');
   const [error, setError] = useState('');
   const { colors } = useTheme();
+  const { saveReport } = useReports();
 
   // Calculation Result
   const calcResult = useMemo(() => {
@@ -68,6 +70,12 @@ export default function CommercialHotWaterCalc({ navigation }) {
       hotWaterTemp: th,
     });
   }, [flats, occupancyPerFlat, waterPerPerson, diversityFactor, workingHours, coldWaterTemp, hotWaterTemp]);
+
+  React.useEffect(() => {
+    if (calcResult) {
+      saveReport(calcResult);
+    }
+  }, [calcResult]);
 
   const validateStep0 = () => {
     setError('');
@@ -368,12 +376,16 @@ export default function CommercialHotWaterCalc({ navigation }) {
                       </View>
                       <View style={styles.copBadge}>
                         <Text style={[styles.copVal, opt.isHybrid && { color: '#C2185B' }]}>{opt.totalOutputKW} kW</Text>
-                        <Text style={styles.copTxt}>Installed</Text>
+                        <Text style={styles.copTxt}>kW Capability</Text>
                       </View>
                     </TouchableOpacity>
 
                     {/* Summary Spec Table (Always Visible) */}
                     <View style={styles.specTable}>
+                      <View style={styles.specRow}>
+                        <Text style={[styles.specLabel, { color: colors.textSecondary }]}>System Specific kW Capability</Text>
+                        <Text style={[styles.specValue, { color: '#059669', fontWeight: '800' }]}>{opt.totalOutputKW} kW Output</Text>
+                      </View>
                       <View style={styles.specRow}>
                         <Text style={[styles.specLabel, { color: colors.textSecondary }]}>Heat Pump Models</Text>
                         <Text style={[styles.specValue, { color: colors.text }]}>
@@ -422,6 +434,12 @@ export default function CommercialHotWaterCalc({ navigation }) {
                         </View>
 
                         <View style={styles.detailGrid}>
+                          <View style={styles.detailRow}>
+                            <Text style={styles.detailKey}>System kW Capability:</Text>
+                            <Text style={[styles.detailVal, { color: '#059669', fontWeight: '800' }]}>
+                              {opt.totalOutputKW} kW Output ({opt.totalInputKW || (opt.inputKW * (opt.workingUnits || 1)).toFixed(1)} kW Input)
+                            </Text>
+                          </View>
                           <View style={styles.detailRow}>
                             <Text style={styles.detailKey}>Heating BTU/hr:</Text>
                             <Text style={styles.detailVal}>{opt.model?.heatingCapacityBTU?.toLocaleString()} BTU/hr</Text>
@@ -501,16 +519,21 @@ export default function CommercialHotWaterCalc({ navigation }) {
               <TouchableOpacity
                 style={[styles.pdfExportCard, { backgroundColor: '#059669' }]}
                 activeOpacity={0.88}
-                onPress={() => exportCommercialPDF(calcResult)}
+                onPress={() => {
+                  if (calcResult) {
+                    saveReport(calcResult);
+                  }
+                  navigation.navigate('DownloadsScreen', { initialTab: 'reports' });
+                }}
               >
                 <MaterialCommunityIcons name="file-pdf-box" size={28} color="#FFFFFF" />
                 <View style={{ flex: 1 }}>
                   <Text style={styles.pdfExportTitle}>Generate Engineering Report</Text>
                   <Text style={styles.pdfExportSub}>
-                    PDF • Datasheet • Recommendation ({calcResult.requiredKW} kW)
+                    View & Download PDF Report ({calcResult.requiredKW} kW)
                   </Text>
                 </View>
-                <MaterialCommunityIcons name="download" size={22} color="#FFFFFF" />
+                <MaterialCommunityIcons name="arrow-right" size={22} color="#FFFFFF" />
               </TouchableOpacity>
             </View>
           )}
